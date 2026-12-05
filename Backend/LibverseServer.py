@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 BASE_DIR = os.path.dirname(__file__)
 DATA_DIR = os.path.join(BASE_DIR, "data")
+INTERACTABLES_PATH = os.path.join(DATA_DIR, "interactables.json")
 ASSETS_DIR = os.path.join(BASE_DIR, "assets")
 PANORAMA_DIR = os.path.join(ASSETS_DIR, "360")
 MAP_DIR = os.path.join(ASSETS_DIR, "maps")
@@ -48,6 +49,32 @@ def get_floors():
             files.append(filename.removesuffix("_nodes.json"))
 
     return {"floors": files}
+
+
+@app.get("/api/interactables")
+def get_interactables():
+    """Clickable objects placed inside the panoramas.
+
+    Missing file is not an error: the tour simply has nothing to interact with.
+    """
+    if not os.path.exists(INTERACTABLES_PATH):
+        return {"version": 1, "items": []}
+
+    try:
+        with open(INTERACTABLES_PATH, "r", encoding="utf-8") as file:
+            data = json.load(file)
+    except json.JSONDecodeError as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Invalid JSON in interactables.json: {error}",
+        ) from error
+
+    if isinstance(data, list):
+        return {"version": 1, "items": data}
+
+    data.setdefault("version", 1)
+    data.setdefault("items", [])
+    return data
 
 
 @app.get("/api/floors/{floor_id}/nodes")

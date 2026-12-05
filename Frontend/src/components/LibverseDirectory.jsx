@@ -1,11 +1,6 @@
 import React, { useMemo, useState } from "react";
-import {
-  Accessibility,
-  Building2,
-  DoorOpen,
-  Search,
-  X,
-} from "lucide-react";
+import { Accessibility, Building2, DoorOpen, X } from "lucide-react";
+import LibverseDialog from "./LibverseDialog.jsx";
 
 const StairsIcon = ({ size = 24, ...props }) => (
   <svg
@@ -37,68 +32,70 @@ const CATEGORIES = [
 export default function LibverseDirectory({
   currentFloor,
   nodes,
+  results,
+  query,
+  getFloorLabel,
   onClose,
   onSelect,
-  onNavigate,
+  onClearSearch,
 }) {
-  const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
+  const [visibleCount, setVisibleCount] = useState(50);
 
-  const floorNodes = useMemo(
-    () => nodes.filter((node) => node.floor === currentFloor),
-    [nodes, currentFloor]
+  const term = query.trim().toLowerCase();
+
+  // Category counts and rows derive from the CURRENT QUERY (then category),
+  // not from the full unfiltered set.
+  const queryMatched = useMemo(() => {
+    const source = term ? results : nodes;
+    return source;
+  }, [results, nodes, term]);
+
+  const filtered = useMemo(
+    () => queryMatched.filter((node) => category === "all" || node.type === category),
+    [queryMatched, category]
   );
 
-  const filtered = useMemo(() => {
-    const term = query.trim().toLowerCase();
+  const visible = filtered.slice(0, visibleCount);
 
-    return floorNodes
-      .filter((node) => category === "all" || node.type === category)
-      .filter((node) => {
-        if (!term) return true;
-        return [
-          node.displayName,
-          node.title,
-          node.name,
-          node.zone,
-          node.type,
-        ]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase()
-          .includes(term);
-      })
-      .slice(0, 50);
-  }, [floorNodes, query, category]);
+  const chooseCategory = (id) => {
+    setCategory(id);
+    setVisibleCount(50);
+  };
+
+  const clearSearch = () => {
+    onClearSearch?.();
+    setCategory("all");
+    setVisibleCount(50);
+  };
 
   return (
-    <aside className="libverse-directory-panel">
+    <LibverseDialog
+      as="aside"
+      className="libverse-directory-panel"
+      label="Search"
+      autoFocus={false}
+    >
       <div className="libverse-panel-header">
         <div>
-          <h2>Directory</h2>
-          <p>Find a destination on {currentFloor}.</p>
+          <h2>Search</h2>
+          <p>Currently on {getFloorLabel(currentFloor)}.</p>
         </div>
-        <button className="libverse-panel-close" onClick={onClose}>
+        <button
+          className="libverse-panel-close"
+          onClick={onClose}
+          aria-label="Close search"
+        >
           <X size={18} />
         </button>
-      </div>
-
-      <div className="libverse-directory-search">
-        <Search size={17} />
-        <input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search this floor..."
-          autoFocus
-        />
       </div>
 
       <div className="libverse-category-grid">
         {CATEGORIES.map(({ id, label, icon: Icon }) => {
           const count =
             id === "all"
-              ? floorNodes.length
-              : floorNodes.filter((node) => node.type === id).length;
+              ? queryMatched.length
+              : queryMatched.filter((node) => node.type === id).length;
 
           return (
             <button
@@ -106,7 +103,7 @@ export default function LibverseDirectory({
               className={`libverse-category ${
                 category === id ? "active" : ""
               }`}
-              onClick={() => setCategory(id)}
+              onClick={() => chooseCategory(id)}
             >
               <span className="libverse-directory-category-icon">
                 <Icon size={17} />
@@ -119,13 +116,11 @@ export default function LibverseDirectory({
       </div>
 
       <div className="libverse-destination-list">
-        {filtered.map((node) => (
+        {visible.map((node) => (
           <button
-            key={node.id}
+            key={`${node.floor}:${node.id}`}
             className="libverse-destination"
-            onClick={() => {
-              onSelect(node);
-            }}
+            onClick={() => onSelect(node)}
           >
             <div className="libverse-destination-top">
               <span className="libverse-destination-icon">
@@ -146,19 +141,39 @@ export default function LibverseDirectory({
             </div>
 
             <div className="libverse-destination-meta">
-              <span>{node.zone || "Main area"}</span>
-              <span>·</span>
-              <span>{node.id}</span>
+              <span>{getFloorLabel(node.floor)}</span>
+              {node.zoneLabel && (
+                <>
+                  <span>·</span>
+                  <span>{node.zoneLabel}</span>
+                </>
+              )}
             </div>
           </button>
         ))}
 
+        {visibleCount < filtered.length && (
+          <button
+            className="libverse-secondary"
+            onClick={() => setVisibleCount((count) => count + 50)}
+          >
+            Show more ({filtered.length - visibleCount} remaining)
+          </button>
+        )}
+
         {!filtered.length && (
-          <p style={{ color: "var(--lv-muted)", fontSize: 12 }}>
-            No destinations match this search.
-          </p>
+          <div className="libverse-directory-empty">
+            <p style={{ color: "var(--lv-muted)", fontSize: 12 }}>
+              {term
+                ? `No destinations match "${query.trim()}"${category !== "all" ? ` in this category` : ""}.`
+                : "No destinations match this search."}
+            </p>
+            <button className="libverse-secondary" onClick={clearSearch}>
+              {term ? "Clear search" : "Clear filters"}
+            </button>
+          </div>
         )}
       </div>
-    </aside>
+    </LibverseDialog>
   );
 }

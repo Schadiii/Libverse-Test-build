@@ -1,5 +1,6 @@
 import React from "react";
 import { ArrowRight, MapPin, Route, X } from "lucide-react";
+import LibverseDialog from "./LibverseDialog.jsx";
 
 export default function LibverseDestinationPanel({
   destination,
@@ -9,28 +10,36 @@ export default function LibverseDestinationPanel({
   route,
   onNavigate,
   onClose,
+  getFloorLabel,
 }) {
   const sameNode = currentNode?.id === destination?.id;
+  const title = destination.displayName || destination.title || destination.id;
 
   return (
-    <section className="libverse-destination-sheet">
+    <LibverseDialog
+      as="section"
+      className="libverse-destination-sheet"
+      label={title}
+    >
       <div className="libverse-panel-header">
         <div>
-          <h3>{destination.displayName || destination.title || destination.id}</h3>
+          <h3>{title}</h3>
           <p>
-            {destination.floor} ·{" "}
+            {getFloorLabel ? getFloorLabel(destination.floor) : destination.floor} ·{" "}
             {destination.categoryLabel || destination.type || "Destination"}
           </p>
         </div>
-        <button className="libverse-panel-close" onClick={onClose}>
+        <button className="libverse-panel-close" onClick={onClose} aria-label="Close destination">
           <X size={18} />
         </button>
       </div>
 
       <div className="libverse-route-summary">
-        <span className="libverse-route-chip">
-          <MapPin size={11} /> {destination.zone || "Main area"}
-        </span>
+        {destination.zoneLabel && (
+          <span className="libverse-route-chip">
+            <MapPin size={11} /> {destination.zoneLabel}
+          </span>
+        )}
 
         {sameNode ? (
           <span className="libverse-route-chip">You are here</span>
@@ -57,7 +66,7 @@ export default function LibverseDestinationPanel({
 
       {sameNode && (
         <button className="libverse-primary" onClick={onClose}>
-          You are here
+          Close
         </button>
       )}
 
@@ -66,6 +75,6 @@ export default function LibverseDestinationPanel({
           Close
         </button>
       )}
-    </section>
+    </LibverseDialog>
   );
 }

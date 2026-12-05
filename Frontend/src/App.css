@@ -1,14 +1,112 @@
+/* Bulacan State University e-Library palette.
+   Every colour in this file comes from these tokens (plan item U-15).
+   Contrast is measured in the report; do not darken/lighten a token without
+   re-checking its text pair. */
 :root {
-  --lv-bg: #07111f;
-  --lv-panel: rgba(8, 20, 34, 0.92);
-  --lv-panel-soft: rgba(13, 31, 51, 0.84);
-  --lv-line: rgba(255, 255, 255, 0.1);
-  --lv-text: #f4f8fc;
-  --lv-muted: #91a4b9;
-  --lv-accent: #22c7f2;
-  --lv-accent-2: #5ee7d4;
-  --lv-route: #26d9ff;
-  --lv-shadow: 0 20px 60px rgba(0, 0, 0, 0.38);
+  --lv-bg: #4e1822; /* dark maroon */
+  --lv-panel: rgba(241, 243, 232, 0.97); /* cream */
+  --lv-panel-soft: rgba(250, 248, 242, 0.93); /* off-white */
+  --lv-surface: #f1f3e8; /* solid cream for the map surfaces */
+  --lv-field: #ffffff; /* input / secondary-button fill */
+  --lv-line: #b7cbd8; /* blue-grey, decorative edges only (1.5:1) */
+  --lv-line-strong: #6f8899; /* derived blue-grey for control borders (3.3:1) */
+  --lv-text: #29323d; /* slate */
+  --lv-muted: #5c6570; /* derived slate/blue-grey mix (5.3:1 on cream) */
+  --lv-accent: #0e6f8e; /* teal */
+  --lv-accent-2: #6e1f2a; /* maroon */
+  --lv-gold: #e8d34a;
+  --lv-gold-soft: #f2e27c;
+  --lv-route: #b32a35; /* action red */
+  --lv-danger: #b32a35;
+  --lv-disabled: #b8acb4;
+  --lv-on-accent: #faf8f2; /* off-white text on maroon */
+  --lv-tint: rgba(41, 50, 61, 0.06);
+  --lv-tint-strong: rgba(41, 50, 61, 0.1);
+  --lv-accent-tint: rgba(14, 111, 142, 0.1);
+  --lv-shadow: 0 18px 44px rgba(78, 24, 34, 0.24);
+
+  /* Arcade Night adaptation — type / spacing / shape / motion only.
+     Colours stay on the Libverse maroon + cream palette above. */
+  --lv-font-display: "Silkscreen", ui-monospace, "Courier New", monospace;
+  --lv-font-sans: "Chakra Petch", ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --lv-font-mono: "Share Tech Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --type-display-size: clamp(31px, 21.71px + 2.381vw, 56px);
+  --type-display-leading: 1.1;
+  --type-display-weight: 700;
+  --type-display-tracking: 0.01em;
+  --type-h1-size: clamp(27px, 22.17px + 1.238vw, 40px);
+  --type-h1-leading: 1.15;
+  --type-h1-weight: 700;
+  --type-h1-tracking: 0.01em;
+  --type-h2-size: clamp(19px, 17.14px + 0.476vw, 24px);
+  --type-h2-leading: 1.25;
+  --type-h2-weight: 400;
+  --type-h2-tracking: 0.02em;
+  --type-h3-size: 20px;
+  --type-h3-leading: 1.3;
+  --type-h3-weight: 600;
+  --type-h3-tracking: 0.02em;
+  --type-body-size: 16px;
+  --type-body-leading: 1.55;
+  --type-body-weight: 400;
+  --type-body-tracking: 0.01em;
+  --type-small-size: 14px;
+  --type-small-leading: 1.5;
+  --type-small-weight: 400;
+  --type-small-tracking: 0.01em;
+  --type-label-size: 12px;
+  --type-label-leading: 1.3;
+  --type-label-weight: 600;
+  --type-label-tracking: 0.12em;
+  --type-mono-size: 14px;
+  --type-mono-leading: 1.5;
+  --type-mono-weight: 400;
+  --type-mono-tracking: 0.02em;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+  --space-32: 128px;
+
+  --radius-sm: 0;
+  --radius-md: 2px;
+  --radius-lg: 4px;
+  --radius-xl: 8px;
+  --radius-full: 9999px;
+
+  --duration-instant: 60ms;
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 400ms;
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: steps(6, end);
+  --ease-in: cubic-bezier(0.6, 0, 1, 1);
+  --reveal-distance: 8px;
+  --reveal-stagger: 50ms;
+
+  /* Elevation recipes, derived from --lv-accent-2 so the glow stays maroon. */
+  --lv-shadow-sm: 0 0 0 1px color-mix(in oklab, var(--lv-accent-2) 18%, transparent);
+  --lv-shadow-md: 0 6px 20px -6px color-mix(in oklab, var(--lv-accent-2) 35%, transparent);
+  --lv-shadow-lg: 0 24px 56px -16px rgba(78, 24, 34, 0.45),
+    0 0 0 1px color-mix(in oklab, var(--lv-accent-2) 20%, transparent);
+
+  /* Overlay layers. Only one overlay is open at a time (useLibverseOverlay),
+     so these keep popovers above panels and modals above both. */
+  --lv-z-map-card: 40;
+  --lv-z-panel: 45;
+  --lv-z-chrome: 50;
+  --lv-z-sheet: 55;
+  --lv-z-popover: 60;
+  --lv-z-modal: 95;
+  --lv-z-modal-top: 100;
 }
 
 * {
@@ -28,9 +126,12 @@ body {
   overflow: hidden;
   background: var(--lv-bg);
   color: var(--lv-text);
-  font-family:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", sans-serif;
+  font-family: var(--lv-font-sans);
+  font-size: var(--type-body-size);
+  font-weight: var(--type-body-weight);
+  line-height: var(--type-body-leading);
+  letter-spacing: var(--type-body-tracking);
+  -webkit-font-smoothing: antialiased;
 }
 
 button,
@@ -46,7 +147,7 @@ button {
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 2px solid var(--lv-accent);
+  outline: 2px solid var(--lv-line-strong);
   outline-offset: 2px;
 }
 
@@ -55,7 +156,7 @@ select:focus-visible {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #030a12;
+  background: var(--lv-bg);
 }
 
 .libverse-viewer {
@@ -71,13 +172,32 @@ select:focus-visible {
 
 .libverse-topbar {
   position: absolute;
-  z-index: 50;
+  z-index: var(--lv-z-chrome);
   top: 18px;
   left: 18px;
   right: 18px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
+  pointer-events: none;
+}
+
+/* Translucent maroon strip behind the header controls. */
+.libverse-topbar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -18px;
+  left: -18px;
+  right: -18px;
+  height: 90px;
+  background: linear-gradient(
+    180deg,
+    rgba(78, 24, 34, 0.96),
+    rgba(78, 24, 34, 0.84)
+  );
+  border-bottom: 1px solid var(--lv-line);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
   pointer-events: none;
 }
 
@@ -88,9 +208,9 @@ select:focus-visible {
   align-items: center;
   gap: 10px;
   padding: 0 17px;
-  border: 1px solid var(--lv-line);
-  border-radius: 16px;
-  background: rgba(5, 16, 28, 0.82);
+  border: 1px solid rgba(250, 248, 242, 0.45);
+  border-radius: var(--radius-lg);
+  background: var(--lv-accent-2);
   box-shadow: var(--lv-shadow);
   backdrop-filter: blur(18px);
   pointer-events: auto;
@@ -101,23 +221,66 @@ select:focus-visible {
   height: 30px;
   display: grid;
   place-items: center;
-  border-radius: 9px;
-  background: linear-gradient(145deg, var(--lv-accent), var(--lv-accent-2));
-  color: #04111b;
+  border-radius: var(--radius-md);
+  background: linear-gradient(145deg, var(--lv-gold), var(--lv-gold-soft));
+  color: var(--lv-accent-2);
   font-weight: 900;
 }
 
 .libverse-brand strong {
+  color: var(--lv-on-accent);
   font-size: 15px;
   letter-spacing: 0.02em;
 }
 
 .libverse-brand small {
   display: block;
-  color: var(--lv-muted);
-  font-size: 10px;
+  color: rgba(250, 248, 242, 0.82);
+  font-size: 12px;
   line-height: 1;
   margin-top: 3px;
+}
+
+.libverse-settings {
+  position: relative;
+  pointer-events: auto;
+}
+
+.libverse-settings-panel {
+  position: absolute;
+  top: 84px;
+  left: 344px;
+  width: 230px;
+  padding: 14px;
+  border: 1px solid var(--lv-line);
+  border-radius: var(--radius-lg);
+  background: var(--lv-panel);
+  box-shadow: var(--lv-shadow);
+  backdrop-filter: blur(18px);
+  z-index: var(--lv-z-popover);
+}
+
+.libverse-settings-panel strong {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.libverse-settings-panel label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--lv-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.libverse-settings-panel input {
+  accent-color: var(--lv-accent);
+}
+
+.libverse-hide-names .pnlm-title-box {
+  display: none !important;
 }
 
 .libverse-search {
@@ -131,11 +294,11 @@ select:focus-visible {
 .libverse-search input {
   width: 100%;
   height: 100%;
-  border: 1px solid var(--lv-line);
-  border-radius: 16px;
+  border: 1px solid var(--lv-line-strong);
+  border-radius: var(--radius-lg);
   padding: 0 52px 0 48px;
   color: var(--lv-text);
-  background: rgba(5, 16, 28, 0.84);
+  background: var(--lv-panel);
   box-shadow: var(--lv-shadow);
   backdrop-filter: blur(18px);
 }
@@ -155,7 +318,7 @@ select:focus-visible {
   width: 38px;
   height: 38px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--lv-muted);
   cursor: pointer;
@@ -168,10 +331,10 @@ select:focus-visible {
   top: 62px;
   max-height: 420px;
   overflow: auto;
-  padding: 8px;
+  padding: var(--space-2);
   border: 1px solid var(--lv-line);
-  border-radius: 16px;
-  background: rgba(5, 16, 28, 0.97);
+  border-radius: var(--radius-lg);
+  background: var(--lv-panel);
   box-shadow: var(--lv-shadow);
   backdrop-filter: blur(18px);
 }
@@ -180,17 +343,17 @@ select:focus-visible {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px;
+  gap: var(--space-3);
+  padding: var(--space-3);
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: transparent;
   text-align: left;
   cursor: pointer;
 }
 
 .libverse-search-result:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--lv-tint);
 }
 
 .libverse-search-result-icon,
@@ -200,8 +363,8 @@ select:focus-visible {
   flex: 0 0 40px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
-  background: rgba(34, 199, 242, 0.12);
+  border-radius: var(--radius-md);
+  background: var(--lv-accent-tint);
   color: var(--lv-accent);
 }
 
@@ -219,7 +382,7 @@ select:focus-visible {
 
 .libverse-top-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   pointer-events: auto;
 }
 
@@ -228,8 +391,8 @@ select:focus-visible {
   height: 54px;
   min-width: 54px;
   border: 1px solid var(--lv-line);
-  border-radius: 16px;
-  background: rgba(5, 16, 28, 0.84);
+  border-radius: var(--radius-lg);
+  background: var(--lv-panel);
   box-shadow: var(--lv-shadow);
   backdrop-filter: blur(18px);
   cursor: pointer;
@@ -238,7 +401,7 @@ select:focus-visible {
 .libverse-floor-button {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   padding: 0 15px;
   font-weight: 700;
   white-space: nowrap;
@@ -246,13 +409,14 @@ select:focus-visible {
 
 .libverse-floor-menu {
   position: absolute;
-  top: 64px;
-  right: 72px;
+  z-index: var(--lv-z-popover);
+  top: 84px;
+  left: 189px;
   width: 210px;
-  padding: 8px;
+  padding: var(--space-2);
   border: 1px solid var(--lv-line);
-  border-radius: 16px;
-  background: rgba(5, 16, 28, 0.97);
+  border-radius: var(--radius-lg);
+  background: var(--lv-panel);
   box-shadow: var(--lv-shadow);
   backdrop-filter: blur(18px);
   pointer-events: auto;
@@ -260,17 +424,25 @@ select:focus-visible {
 
 .libverse-floor-option {
   width: 100%;
-  padding: 12px;
+  padding: var(--space-3);
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: transparent;
   text-align: left;
   cursor: pointer;
 }
 
-.libverse-floor-option:hover,
+.libverse-floor-option:hover {
+  background: var(--lv-tint);
+}
+
 .libverse-floor-option.active {
-  background: rgba(34, 199, 242, 0.12);
+  background: var(--lv-gold-soft);
+  color: var(--lv-accent-2);
+}
+
+.libverse-floor-option.active span {
+  color: var(--lv-accent-2);
 }
 
 .libverse-floor-option strong {
@@ -285,7 +457,7 @@ select:focus-visible {
 
 .libverse-directory-panel {
   position: absolute;
-  z-index: 45;
+  z-index: var(--lv-z-panel);
   top: 86px;
   right: 18px;
   bottom: 18px;
@@ -293,8 +465,8 @@ select:focus-visible {
   padding: 18px;
   overflow: auto;
   border: 1px solid var(--lv-line);
-  border-radius: 22px;
-  background: rgba(5, 16, 28, 0.96);
+  border-radius: var(--radius-lg);
+  background: var(--lv-panel);
   box-shadow: var(--lv-shadow);
   backdrop-filter: blur(20px);
 }
@@ -303,7 +475,7 @@ select:focus-visible {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   margin-bottom: 18px;
 }
 
@@ -322,7 +494,7 @@ select:focus-visible {
   width: 38px;
   height: 38px;
   border: 1px solid var(--lv-line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: transparent;
   cursor: pointer;
 }
@@ -336,10 +508,15 @@ select:focus-visible {
   width: 100%;
   height: 46px;
   padding: 0 12px 0 40px;
-  border: 1px solid var(--lv-line);
-  border-radius: 12px;
+  border: 1px solid var(--lv-line-strong);
+  border-radius: var(--radius-md);
   color: var(--lv-text);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--lv-field);
+}
+
+.libverse-directory-search input::placeholder,
+.libverse-search input::placeholder {
+  color: var(--lv-muted);
 }
 
 .libverse-directory-search svg {
@@ -353,7 +530,7 @@ select:focus-visible {
 .libverse-category-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
+  gap: var(--space-2);
   margin-bottom: 18px;
 }
 
@@ -361,16 +538,16 @@ select:focus-visible {
   min-height: 82px;
   padding: 10px;
   border: 1px solid var(--lv-line);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.035);
+  border-radius: var(--radius-lg);
+  background: var(--lv-tint);
   text-align: left;
   cursor: pointer;
 }
 
 .libverse-category:hover,
 .libverse-category.active {
-  border-color: rgba(34, 199, 242, 0.45);
-  background: rgba(34, 199, 242, 0.08);
+  border-color: var(--lv-accent);
+  background: var(--lv-accent-tint);
 }
 
 .libverse-category strong {
@@ -386,22 +563,22 @@ select:focus-visible {
 
 .libverse-destination-list {
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .libverse-destination {
   width: 100%;
-  padding: 12px;
+  padding: var(--space-3);
   border: 1px solid var(--lv-line);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.035);
+  border-radius: var(--radius-lg);
+  background: var(--lv-tint);
   text-align: left;
   cursor: pointer;
 }
 
 .libverse-destination:hover {
-  border-color: rgba(34, 199, 242, 0.45);
-  background: rgba(34, 199, 242, 0.07);
+  border-color: var(--lv-accent);
+  background: var(--lv-accent-tint);
 }
 
 .libverse-destination-top {
@@ -416,8 +593,8 @@ select:focus-visible {
   display: grid;
   place-items: center;
   flex: 0 0 38px;
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-md);
+  background: var(--lv-tint-strong);
 }
 
 .libverse-destination strong {
@@ -433,7 +610,7 @@ select:focus-visible {
 
 .libverse-destination-meta {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   margin-top: 10px;
   color: var(--lv-muted);
   font-size: 10px;
@@ -441,15 +618,15 @@ select:focus-visible {
 
 .libverse-map-card {
   position: absolute;
-  z-index: 40;
+  z-index: var(--lv-z-map-card);
   right: 18px;
   bottom: 18px;
   width: 330px;
   height: 245px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 20px;
-  background: #eef2f4;
+  border: 1px solid var(--lv-line);
+  border-radius: var(--radius-lg);
+  background: var(--lv-surface);
   box-shadow: var(--lv-shadow);
 }
 
@@ -467,20 +644,20 @@ select:focus-visible {
 
 .libverse-map-title {
   padding: 8px 10px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #132334;
-  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.14);
+  border-radius: var(--radius-md);
+  background: var(--lv-panel);
+  color: var(--lv-text);
+  box-shadow: 0 5px 18px rgba(78, 24, 34, 0.16);
 }
 
 .libverse-map-title strong {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .libverse-map-title span {
-  font-size: 9px;
-  color: #68798a;
+  font-size: 12px;
+  color: var(--lv-muted);
 }
 
 .libverse-map-expand {
@@ -489,9 +666,9 @@ select:focus-visible {
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.94);
-  color: #132334;
+  border-radius: var(--radius-md);
+  background: var(--lv-panel);
+  color: var(--lv-text);
   cursor: pointer;
   pointer-events: auto;
 }
@@ -501,9 +678,9 @@ select:focus-visible {
   inset: 0;
   overflow: hidden;
   background:
-    linear-gradient(rgba(35, 55, 73, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(35, 55, 73, 0.07) 1px, transparent 1px),
-    #f3f5f4;
+    linear-gradient(rgba(41, 50, 61, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(41, 50, 61, 0.07) 1px, transparent 1px),
+    var(--lv-surface);
   background-size: 20px 20px;
 }
 
@@ -535,6 +712,10 @@ select:focus-visible {
   stroke-linecap: round;
   stroke-linejoin: round;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+  /* pathLength={1} on the polyline normalises the draw to 0..1. */
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1.01;
+  animation: libverse-route-draw 1.2s ease-out forwards;
 }
 
 .libverse-node-marker {
@@ -544,8 +725,8 @@ select:focus-visible {
   height: 9px;
   border: 2px solid #fff;
   border-radius: 50%;
-  background: #617386;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  background: var(--lv-muted);
+  box-shadow: 0 1px 4px rgba(78, 24, 34, 0.3);
   cursor: pointer;
   z-index: 2;
 }
@@ -557,37 +738,38 @@ select:focus-visible {
 .libverse-node-marker.selected {
   width: 18px;
   height: 18px;
-  background: #16bfe9;
-  box-shadow: 0 0 0 5px rgba(34, 199, 242, 0.22);
+  background: var(--lv-accent);
+  box-shadow: 0 0 0 5px var(--lv-accent-tint);
 }
 
 .libverse-node-marker.portal {
-  background: #f59e0b;
+  background: var(--lv-accent-2);
 }
 
 .libverse-you-are-here {
   position: absolute;
   z-index: 5;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) rotate(var(--lv-view-yaw, 0deg));
   width: 24px;
   height: 24px;
   border: 3px solid #fff;
   border-radius: 50%;
-  background: #16bfe9;
-  box-shadow: 0 0 0 8px rgba(34, 199, 242, 0.2);
+  background: var(--lv-accent);
 }
 
 .libverse-you-are-here::after {
   content: "";
   position: absolute;
   left: 50%;
-  top: -12px;
+  bottom: 100%;
+  margin-bottom: -2px;
   width: 0;
   height: 0;
   transform: translateX(-50%);
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  border-bottom: 12px solid #16bfe9;
+  border-left: 12px solid transparent;
+  border-right: 12px solid transparent;
+  border-top: 24px solid rgba(14, 111, 142, 0.3);
+  filter: none;
 }
 
 .libverse-map-legend {
@@ -601,21 +783,125 @@ select:focus-visible {
 
 .libverse-map-legend span {
   padding: 5px 7px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.9);
-  color: #4b5d6e;
+  border-radius: var(--radius-md);
+  background: var(--lv-panel);
+  color: var(--lv-text);
   font-size: 8px;
+}
+
+/* Floor handoff: a "To F4" badge at the stair, plus a small next-floor map. */
+.libverse-floor-badge {
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 6px;
+  /* Clear the 24px "you are here" dot anchored on the same map point. */
+  transform: translate(-50%, calc(-100% - 14px));
+  border-radius: var(--radius-sm);
+  background: var(--lv-gold);
+  color: var(--lv-text);
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+}
+
+.libverse-floor-preview {
+  position: absolute;
+  z-index: 7;
+  right: 10px;
+  top: 52px;
+  width: 100px;
+  padding: 6px;
+  border: 1px solid var(--lv-line);
+  border-radius: var(--radius-md);
+  background: var(--lv-panel);
+  box-shadow: 0 8px 22px rgba(78, 24, 34, 0.22);
+  pointer-events: none;
+}
+
+.libverse-floor-preview-head {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-bottom: 4px;
+  color: var(--lv-muted);
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.libverse-floor-preview-head strong {
+  color: var(--lv-text);
+  font-size: 10px;
+  letter-spacing: 0;
+}
+
+.libverse-floor-preview-map {
+  position: relative;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--lv-surface);
+}
+
+.libverse-floor-preview-map img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.libverse-floor-preview-pin {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--lv-accent);
+  box-shadow: 0 0 0 3px rgba(232, 211, 74, 0.35);
+}
+
+.libverse-map-canvas-fullscreen .libverse-floor-preview {
+  right: 18px;
+  top: 18px;
+}
+
+/* Text cue shown while the visitor stands on the stair node. */
+.libverse-route-cue {
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  top: 32%;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border: 1px solid var(--lv-line-strong);
+  border-radius: var(--radius-md);
+  background: rgba(78, 24, 34, 0.94);
+  color: var(--lv-on-accent);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+@keyframes libverse-route-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 .libverse-map-fullscreen {
   position: fixed;
-  z-index: 100;
+  z-index: var(--lv-z-modal-top);
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 28px;
-  background: rgba(1, 8, 15, 0.78);
+  background: rgba(78, 24, 34, 0.72);
   backdrop-filter: blur(8px);
 }
 
@@ -625,8 +911,8 @@ select:focus-visible {
   height: min(820px, 92vh);
   overflow: hidden;
   border: 1px solid var(--lv-line);
-  border-radius: 24px;
-  background: #f3f5f4;
+  border-radius: var(--radius-xl);
+  background: var(--lv-surface);
   box-shadow: var(--lv-shadow);
 }
 
@@ -644,9 +930,9 @@ select:focus-visible {
 
 .libverse-map-fullscreen-title {
   padding: 11px 14px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.94);
-  color: #132334;
+  border-radius: var(--radius-md);
+  background: var(--lv-panel);
+  color: var(--lv-text);
 }
 
 .libverse-map-fullscreen-title strong {
@@ -654,7 +940,7 @@ select:focus-visible {
 }
 
 .libverse-map-fullscreen-title span {
-  color: #68798a;
+  color: var(--lv-muted);
   font-size: 11px;
 }
 
@@ -662,23 +948,23 @@ select:focus-visible {
   width: 42px;
   height: 42px;
   border: 0;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.94);
-  color: #132334;
+  border-radius: var(--radius-md);
+  background: var(--lv-panel);
+  color: var(--lv-text);
   cursor: pointer;
   pointer-events: auto;
 }
 
 .libverse-destination-sheet {
   position: absolute;
-  z-index: 55;
+  z-index: var(--lv-z-sheet);
   left: 18px;
   bottom: 18px;
   width: min(380px, calc(100vw - 36px));
   padding: 18px;
   border: 1px solid var(--lv-line);
-  border-radius: 20px;
-  background: rgba(5, 16, 28, 0.94);
+  border-radius: var(--radius-lg);
+  background: var(--lv-panel);
   box-shadow: var(--lv-shadow);
   backdrop-filter: blur(18px);
 }
@@ -696,15 +982,15 @@ select:focus-visible {
 
 .libverse-route-summary {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   margin: 14px 0;
 }
 
 .libverse-route-chip {
   padding: 7px 9px;
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #c9d7e5;
+  border-radius: var(--radius-md);
+  background: var(--lv-tint-strong);
+  color: var(--lv-text);
   font-size: 10px;
 }
 
@@ -714,13 +1000,17 @@ select:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   border: 0;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #19c8ef, #21dbc7);
-  color: #031018;
+  border-radius: var(--radius-md);
+  background: var(--lv-accent-2);
+  color: var(--lv-on-accent);
   font-weight: 800;
   cursor: pointer;
+}
+
+.libverse-primary:hover {
+  background: var(--lv-danger);
 }
 
 .libverse-secondary {
@@ -729,12 +1019,17 @@ select:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   margin-top: 8px;
-  border: 1px solid var(--lv-line);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--lv-line-strong);
+  border-radius: var(--radius-md);
+  background: var(--lv-field);
+  color: var(--lv-text);
   cursor: pointer;
+}
+
+.libverse-secondary:hover {
+  background: var(--lv-tint);
 }
 
 .libverse-viewer-toolbar {
@@ -751,10 +1046,10 @@ select:focus-visible {
   height: 42px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--lv-line);
-  border-radius: 12px;
-  background: rgba(5, 16, 28, 0.78);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--lv-line-strong);
+  border-radius: var(--radius-md);
+  background: var(--lv-panel);
+  box-shadow: 0 10px 24px rgba(78, 24, 34, 0.2);
   backdrop-filter: blur(12px);
   cursor: pointer;
 }
@@ -766,13 +1061,19 @@ select:focus-visible {
   bottom: 22px;
   transform: translateX(-50%);
   padding: 8px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 10px;
-  background: rgba(5, 16, 28, 0.68);
-  color: #d8e4ee;
-  font-size: 10px;
+  border: 1px solid var(--lv-line);
+  border-radius: var(--radius-md);
+  background: var(--lv-panel);
+  color: var(--lv-text);
+  font-size: 12px;
   pointer-events: none;
   backdrop-filter: blur(10px);
+}
+
+@media (max-width: 1200px) {
+  .libverse-viewer-hint {
+    display: none;
+  }
 }
 
 .libverse-status {
@@ -781,14 +1082,14 @@ select:focus-visible {
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(3, 10, 18, 0.78);
+  background: rgba(78, 24, 34, 0.72);
 }
 
 .libverse-status-card {
   width: min(430px, calc(100vw - 40px));
   padding: 28px;
   border: 1px solid var(--lv-line);
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
   background: var(--lv-panel);
   text-align: center;
   box-shadow: var(--lv-shadow);
@@ -808,7 +1109,7 @@ select:focus-visible {
   width: 32px;
   height: 32px;
   margin: 0 auto 15px;
-  border: 3px solid rgba(255, 255, 255, 0.14);
+  border: 3px solid rgba(41, 50, 61, 0.15);
   border-top-color: var(--lv-accent);
   border-radius: 50%;
   animation: libverse-spin 0.8s linear infinite;
@@ -819,24 +1120,45 @@ select:focus-visible {
 }
 
 .libverse-kiosk-toggle {
-  position: absolute;
-  z-index: 31;
-  left: 18px;
-  bottom: 18px;
-  min-height: 44px;
+  height: 54px;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 13px;
+  gap: var(--space-2);
+  padding: 0 16px;
   border: 1px solid var(--lv-line);
-  border-radius: 12px;
-  background: rgba(5, 16, 28, 0.78);
-  backdrop-filter: blur(12px);
+  border-radius: var(--radius-lg);
+  background: var(--lv-panel);
+  color: var(--lv-text);
+  box-shadow: var(--lv-shadow);
+  backdrop-filter: blur(18px);
   cursor: pointer;
+}
+
+/* Header controls must be clickable even though the bar itself is not. */
+.libverse-topbar > * {
+  pointer-events: auto;
+}
+
+.libverse-has-destination .libverse-kiosk-toggle {
+  top: 84px;
+  bottom: auto;
+}
+
+.libverse-kiosk.libverse-has-destination .libverse-kiosk-toggle {
+  top: 100px;
+}
+
+.libverse-dir-open .libverse-viewer-toolbar {
+  right: 420px;
 }
 
 .libverse-kiosk .libverse-topbar {
   top: 24px;
+}
+
+.libverse-kiosk .libverse-topbar::before {
+  top: -24px;
+  height: 104px;
 }
 
 .libverse-kiosk .libverse-map-card {
@@ -879,6 +1201,10 @@ select:focus-visible {
     height: 210px;
   }
 
+  .libverse-kiosk .libverse-map-card {
+    width: auto;
+  }
+
   .libverse-viewer-toolbar {
     right: 10px;
     top: 76px;
@@ -888,6 +1214,31 @@ select:focus-visible {
     left: 10px;
     bottom: 232px;
   }
+
+  .libverse-kiosk .libverse-kiosk-toggle {
+    bottom: 322px;
+  }
+
+  .libverse-has-destination .libverse-kiosk-toggle {
+    bottom: auto;
+    top: 76px;
+  }
+
+  .libverse-kiosk.libverse-has-destination .libverse-kiosk-toggle {
+    top: 100px;
+  }
+
+  .libverse-destination-sheet {
+    bottom: 230px;
+  }
+
+  .libverse-kiosk .libverse-destination-sheet {
+    bottom: 320px;
+  }
+
+  .libverse-viewer-hint {
+    display: none;
+  }
 }
 
 @media (max-width: 640px) {
@@ -896,6 +1247,23 @@ select:focus-visible {
   }
 
   .libverse-top-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .libverse-top-actions .libverse-floor-button {
+    min-width: 44px;
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .libverse-floor-label,
+  .libverse-floor-chevron {
+    display: none;
+  }
+
+  .libverse-dir-open .libverse-viewer-toolbar {
     display: none;
   }
 
@@ -910,25 +1278,45 @@ select:focus-visible {
   .libverse-destination-sheet {
     left: 10px;
     right: 10px;
-    bottom: 230px;
+    bottom: 286px;
     width: auto;
   }
 
+  .libverse-kiosk .libverse-destination-sheet {
+    bottom: 376px;
+    width: auto;
+  }
+
+  .libverse-has-destination .libverse-kiosk-toggle {
+    bottom: 232px;
+    top: auto;
+  }
+
+  .libverse-kiosk.libverse-has-destination .libverse-kiosk-toggle {
+    bottom: 322px;
+    top: auto;
+  }
+
   .libverse-map-fullscreen {
-    padding: 8px;
+    padding: var(--space-2);
   }
 
   .libverse-map-fullscreen-inner {
     width: 100%;
     height: 96vh;
-    border-radius: 16px;
+    border-radius: var(--radius-lg);
   }
 }
 
 /* Pannellum customization */
 .libverse-app .pnlm-container {
-  background: #02070d;
+  background: var(--lv-bg);
 }
+
+.libverse-app .pnlm-load-box {
+  display: none !important;
+}
+
 
 .libverse-app .pnlm-hotspot {
   width: 38px !important;
@@ -941,31 +1329,83 @@ select:focus-visible {
   width: 38px !important;
   height: 38px !important;
   border-radius: 50% !important;
-  background: rgba(9, 27, 42, 0.86) !important;
-  border: 2px solid rgba(255, 255, 255, 0.92) !important;
-  box-shadow: 0 7px 20px rgba(0, 0, 0, 0.3), 0 0 0 6px rgba(34, 199, 242, 0.16);
-  transition: transform 0.18s ease, background 0.18s ease;
+  background: rgba(78, 24, 34, 0.88) !important;
+  border: 2px solid rgba(250, 248, 242, 0.92) !important;
+  box-shadow: 0 7px 20px rgba(0, 0, 0, 0.3), 0 0 0 6px rgba(232, 211, 74, 0.3);
+  transition: transform var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
 }
 
 .libverse-app .pnlm-hotspot:hover .pnlm-hotspot-base {
   transform: scale(1.12);
-  background: rgba(19, 104, 135, 0.94) !important;
+  background: var(--lv-accent-2) !important;
 }
 
 .libverse-app .libverse-portal .pnlm-hotspot-base {
-  border-color: #f7b955 !important;
-  box-shadow: 0 7px 20px rgba(0, 0, 0, 0.3), 0 0 0 6px rgba(245, 158, 11, 0.18);
+  border-color: var(--lv-gold) !important;
+  box-shadow: 0 7px 20px rgba(0, 0, 0, 0.3), 0 0 0 6px rgba(232, 211, 74, 0.28);
 }
 
 .libverse-app .pnlm-hotspot-tooltip {
   min-width: 130px;
   padding: 7px 9px;
-  border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 9px;
-  background: rgba(3, 13, 23, 0.94);
-  color: #fff;
+  border: 1px solid rgba(250, 248, 242, 0.35);
+  border-radius: var(--radius-md);
+  background: rgba(78, 24, 34, 0.96);
+  color: var(--lv-on-accent);
   font-size: 10px;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+}
+
+.libverse-direction .pnlm-hotspot-tooltip {
+  display: none;
+}
+
+.libverse-app .pnlm-hotspot-base.libverse-direction {
+  pointer-events: none;
+  transition: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-left: 20px solid transparent !important;
+  border-right: 20px solid transparent !important;
+  border-bottom: 38px solid var(--lv-gold) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: 0 0 16px rgba(78, 24, 34, 0.5) !important;
+  opacity: 0.95;
+}
+
+/* The arrow that leads to the next floor pulses a ring on its own child
+   pseudo-element; the wrapper's inline transform is never touched. */
+.libverse-app .pnlm-hotspot-base.libverse-direction-route::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border: 2px solid var(--lv-gold);
+  border-radius: 50%;
+  animation: libverse-route-ping 1.4s ease-out 3;
+  pointer-events: none;
+}
+
+@keyframes libverse-route-ping {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.55);
+  }
+  70% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
 }
 
 /* Major interaction + map alignment fixes */
@@ -1009,9 +1449,9 @@ select:focus-visible {
   align-items: center;
   justify-content: center;
   background:
-    linear-gradient(rgba(35, 55, 73, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(35, 55, 73, 0.07) 1px, transparent 1px),
-    #f3f5f4;
+    linear-gradient(rgba(41, 50, 61, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(41, 50, 61, 0.08) 1px, transparent 1px),
+    var(--lv-surface);
   background-size: 20px 20px;
   touch-action: none;
 }
@@ -1036,7 +1476,8 @@ select:focus-visible {
 
 .libverse-map-content .libverse-map-route,
 .libverse-map-content .libverse-node-marker,
-.libverse-map-content .libverse-you-are-here {
+.libverse-map-content .libverse-you-are-here,
+.libverse-map-content .libverse-floor-badge {
   position: absolute;
 }
 
@@ -1062,11 +1503,11 @@ select:focus-visible {
   height: 42px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(19, 35, 52, 0.12);
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.94);
-  color: #132334;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.14);
+  border: 1px solid var(--lv-line);
+  border-radius: var(--radius-md);
+  background: var(--lv-panel);
+  color: var(--lv-text);
+  box-shadow: 0 8px 22px rgba(78, 24, 34, 0.18);
   cursor: pointer;
 }
 
@@ -1083,4 +1524,538 @@ select:focus-visible {
 
 .libverse-map-card .libverse-map-content {
   width: 100%;
+}
+
+/* Interactable objects in the 360 view */
+
+.libverse-app .pnlm-hotspot-base.libverse-poi {
+  display: grid !important;
+  place-items: center;
+  background: rgba(78, 24, 34, 0.92) !important;
+  border-color: rgba(232, 211, 74, 0.9) !important;
+  box-shadow: 0 7px 20px rgba(0, 0, 0, 0.35),
+    0 0 0 6px rgba(232, 211, 74, 0.25) !important;
+}
+
+.libverse-app .pnlm-hotspot-base.libverse-poi:hover {
+  box-shadow: 0 7px 24px rgba(0, 0, 0, 0.4),
+    0 0 0 8px rgba(232, 211, 74, 0.35) !important;
+}
+
+.libverse-app .pnlm-hotspot-base.libverse-poi::after {
+  content: "";
+  width: 19px;
+  height: 19px;
+  background: var(--lv-on-accent);
+  -webkit-mask: var(--lv-poi-glyph) center / contain no-repeat;
+  mask: var(--lv-poi-glyph) center / contain no-repeat;
+}
+
+.libverse-app .pnlm-hotspot-base.libverse-poi-equipment {
+  --lv-poi-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z'/%3E%3C/svg%3E");
+}
+
+.libverse-app .pnlm-hotspot-base.libverse-poi-exit {
+  --lv-poi-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 4h3a2 2 0 0 1 2 2v14M2 20h3M13 20h9M10 12v.01M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z'/%3E%3C/svg%3E");
+}
+
+.libverse-app .pnlm-hotspot-base.libverse-poi-info,
+.libverse-app .pnlm-hotspot-base.libverse-poi-amenity {
+  --lv-poi-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E");
+}
+
+.libverse-poi-overlay {
+  position: fixed;
+  z-index: var(--lv-z-modal);
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(78, 24, 34, 0.66);
+  backdrop-filter: blur(6px);
+}
+
+.libverse-poi-panel {
+  width: min(540px, 100%);
+  max-height: min(78vh, 720px);
+  overflow-y: auto;
+  padding: 22px;
+  border: 1px solid var(--lv-line);
+  border-radius: var(--radius-lg);
+  background: var(--lv-panel);
+  box-shadow: var(--lv-shadow);
+  color: var(--lv-text);
+}
+
+.libverse-poi-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.libverse-poi-badge {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-lg);
+  background: var(--lv-accent-tint);
+  color: var(--lv-accent);
+}
+
+.libverse-poi-badge-equipment {
+  background: rgba(179, 42, 53, 0.12);
+  color: var(--lv-danger);
+}
+
+.libverse-poi-badge-exit {
+  background: var(--lv-gold-soft);
+  color: var(--lv-accent-2);
+}
+
+.libverse-poi-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.libverse-poi-heading h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.libverse-poi-heading p {
+  margin: 4px 0 0;
+  color: var(--lv-muted);
+  font-size: 12px;
+}
+
+.libverse-poi-close {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--lv-line);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--lv-text);
+  cursor: pointer;
+}
+
+.libverse-poi-close:hover {
+  background: var(--lv-tint);
+}
+
+.libverse-poi-close:focus-visible {
+  outline: 2px solid var(--lv-line-strong);
+  outline-offset: 2px;
+}
+
+.libverse-poi-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: poi-step;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.libverse-poi-steps li {
+  position: relative;
+  padding: 12px 14px 12px 46px;
+  border-radius: var(--radius-md);
+  background: var(--lv-tint);
+  font-size: 13px;
+  line-height: 1.45;
+  counter-increment: poi-step;
+}
+
+.libverse-poi-steps li::before {
+  content: counter(poi-step);
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--lv-accent);
+  color: var(--lv-on-accent);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.libverse-poi-note {
+  display: flex;
+  gap: 9px;
+  margin: 16px 0 0;
+  padding: 11px 13px;
+  border: 1px solid var(--lv-gold);
+  border-radius: var(--radius-md);
+  background: var(--lv-gold-soft);
+  color: var(--lv-text);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.libverse-poi-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+/* Hero search — a small magnifier on the right; expands to a 280px input on click. */
+.libverse-hero-search-toggle,
+.libverse-hero-search {
+  position: absolute;
+  z-index: var(--lv-z-chrome);
+  top: 22px;
+  right: 72px;
+  pointer-events: auto;
+}
+
+.libverse-hero-search-toggle {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--lv-line-strong);
+  border-radius: var(--radius-md);
+  background: var(--lv-panel);
+  color: var(--lv-text);
+  cursor: pointer;
+  box-shadow: var(--lv-shadow);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+
+.libverse-hero-search-toggle:focus-visible,
+.libverse-hero-search-close:focus-visible {
+  outline: 2px solid var(--lv-line-strong);
+  outline-offset: 2px;
+}
+
+.libverse-hero-search {
+  width: min(280px, calc(100vw - 100px));
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 1px solid var(--lv-line-strong);
+  border-radius: var(--radius-md);
+  background: var(--lv-panel);
+  color: var(--lv-muted);
+  box-shadow: var(--lv-shadow);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+
+.libverse-hero-search-close {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--lv-muted);
+  cursor: pointer;
+}
+
+.libverse-hero-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--lv-text);
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+}
+
+.libverse-hero-search-input::placeholder {
+  color: var(--lv-muted);
+}
+
+.libverse-directory-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 4px 2px;
+}
+
+/* Kiosk mode grows the header to 62px — keep both popovers attached to their triggers. */
+.libverse-kiosk .libverse-floor-menu,
+.libverse-kiosk .libverse-settings-panel {
+  top: 96px;
+}
+
+@media (max-width: 900px) {
+  .libverse-hero-search-toggle {
+    top: 76px;
+    right: 62px;
+  }
+
+  .libverse-hero-search {
+    top: 76px;
+    right: 62px;
+    width: min(280px, calc(100vw - 80px));
+  }
+
+  .libverse-floor-menu,
+  .libverse-settings-panel {
+    top: 132px;
+    left: 10px;
+    right: auto;
+  }
+}
+
+/* ── Arcade Night recipes, mapped onto the existing maroon/cream palette ──
+   Type scale, 4px spacing, square/chamfered shape and the four motion
+   durations. No position or size declarations live in this block. */
+
+/* Headings: Silkscreen display voice; body/h3 stay in Chakra Petch. */
+h1 {
+  font-family: var(--lv-font-display);
+  font-size: var(--type-h1-size);
+  font-weight: var(--type-h1-weight);
+  line-height: var(--type-h1-leading);
+  letter-spacing: var(--type-h1-tracking);
+  text-transform: uppercase;
+}
+h2 {
+  font-family: var(--lv-font-display);
+  font-size: var(--type-h2-size);
+  font-weight: var(--type-h2-weight);
+  line-height: var(--type-h2-leading);
+  letter-spacing: var(--type-h2-tracking);
+  text-transform: uppercase;
+}
+h3 {
+  font-family: var(--lv-font-sans);
+  font-size: var(--type-h3-size);
+  font-weight: var(--type-h3-weight);
+  line-height: var(--type-h3-leading);
+  letter-spacing: var(--type-h3-tracking);
+}
+code, kbd, samp, pre {
+  font-family: var(--lv-font-mono);
+  font-size: var(--type-mono-size);
+  line-height: var(--type-mono-leading);
+  letter-spacing: var(--type-mono-tracking);
+}
+
+/* Buttons: chamfered, 2px edge, uppercase Silkscreen, maroon edge glow.
+   Focus un-chamfers so the 2px ring is not clipped away by clip-path. */
+.libverse-primary,
+.libverse-secondary {
+  font-family: var(--lv-font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border-width: 2px;
+  border-style: solid;
+  border-radius: var(--radius-md);
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  transition: background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    filter var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+.libverse-primary {
+  min-height: 44px;
+  border-color: var(--lv-accent-2);
+}
+.libverse-primary:hover:not(:disabled) {
+  filter: drop-shadow(0 0 8px var(--lv-accent-2));
+}
+.libverse-primary:active:not(:disabled) {
+  background: color-mix(in oklab, var(--lv-accent-2) 80%, black);
+  color: var(--lv-on-accent);
+  transform: translateY(2px);
+}
+.libverse-secondary {
+  min-height: 44px;
+  border-color: var(--lv-line-strong);
+}
+.libverse-secondary:hover:not(:disabled) {
+  filter: drop-shadow(0 0 6px var(--lv-accent-2));
+}
+.libverse-secondary:active:not(:disabled) {
+  transform: translateY(2px);
+}
+.libverse-primary:focus-visible,
+.libverse-secondary:focus-visible {
+  clip-path: none;
+  outline: 2px solid var(--lv-line-strong);
+  outline-offset: 2px;
+}
+
+/* Inputs: 15px Chakra Petch, square edge, maroon glow on focus. */
+.libverse-search input,
+.libverse-directory-search input,
+.libverse-hero-search-input {
+  font-family: var(--lv-font-sans);
+  font-size: 15px;
+  border-radius: var(--radius-md);
+  transition: border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+.libverse-search input:focus,
+.libverse-directory-search input:focus,
+.libverse-hero-search:focus-within {
+  border-color: var(--lv-line-strong);
+  box-shadow: 0 0 0 1px var(--lv-line-strong),
+    0 0 14px -2px var(--lv-accent-2);
+}
+
+/* Cards: resting 1px border + 4px radius; interactive ones lift on hover. */
+.libverse-category,
+.libverse-destination,
+.libverse-search-result {
+  border-radius: var(--radius-lg);
+  transition: border-color var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard),
+    transform var(--duration-base) var(--ease-standard),
+    background-color var(--duration-base) var(--ease-standard);
+}
+.libverse-category:hover,
+.libverse-destination:hover,
+.libverse-search-result:hover {
+  border-color: var(--lv-accent-2);
+  box-shadow: var(--lv-shadow-md);
+  transform: translateY(-4px);
+}
+
+/* Badge recipe on the route chips; minimap legend type stays at 8px (pre-existing exception). */
+.libverse-route-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  font-family: var(--lv-font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: color-mix(in oklab, var(--lv-accent-2) 22%, var(--lv-panel));
+  border: 1px solid color-mix(in oklab, var(--lv-accent-2) 38%, transparent);
+  color: var(--lv-text);
+}
+
+/* Nav chrome: 10px blur + saturate, bottom edge, saturated popover anchors. */
+.libverse-topbar {
+  box-shadow: inset 0 -1px 0 var(--lv-line);
+}
+.libverse-brand,
+.libverse-icon-button,
+.libverse-floor-button,
+.libverse-kiosk-toggle,
+.libverse-hero-search,
+.libverse-viewer-toolbar button {
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+
+/* Tab-style active indicator, drawn as an inset border so rows never shift. */
+.libverse-category.active,
+.libverse-floor-option.active {
+  box-shadow: inset 0 -2px 0 var(--lv-accent-2);
+}
+
+/* Dialogs: 8px corners, 1px primary edge, shadow-lg, 28px padding, 6px blur. */
+.libverse-poi-panel,
+.libverse-status-card,
+.libverse-map-fullscreen-inner {
+  padding: 28px;
+  border: 1px solid var(--lv-accent-2);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--lv-shadow-lg);
+}
+.libverse-poi-overlay,
+.libverse-map-fullscreen,
+.libverse-status {
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Scroll-reveal utility. Inert until a .reveal / .reveal.is-in hook exists. */
+.reveal {
+  opacity: 0;
+  transform: translateY(var(--reveal-distance));
+  transition: opacity var(--duration-slow) var(--ease-out),
+    transform var(--duration-slow) var(--ease-out);
+  transition-delay: calc(var(--reveal-index, 0) * var(--reveal-stagger));
+}
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* UI-8: honour reduced-motion — no scene-change blur, no spinner animation. */
+@media (prefers-reduced-motion: reduce) {
+  .libverse-app,
+  .libverse-app *,
+  .libverse-app *::before,
+  .libverse-app *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .libverse-app .libverse-spinner {
+    animation: none !important;
+  }
+
+  .libverse-app .pnlm-render,
+  .libverse-app .pnlm-crossfade,
+  .libverse-app .libverse-pannellum-host {
+    animation: none !important;
+    transition: none !important;
+    filter: none !important;
+  }
+
+  /* Show the route instantly instead of drawing it. */
+  .libverse-map-route polyline {
+    animation: none !important;
+    stroke-dashoffset: 0;
+  }
+
+  .libverse-app .pnlm-hotspot-base.libverse-direction-route::after {
+    animation: none !important;
+    opacity: 0.6;
+    transform: none;
+  }
+
+  /* Animated transforms only — positioning transforms are left intact. */
+  .reveal,
+  .reveal.is-in {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .libverse-category:hover,
+  .libverse-destination:hover,
+  .libverse-search-result:hover,
+  .libverse-primary:active:not(:disabled),
+  .libverse-secondary:active:not(:disabled),
+  .libverse-app .pnlm-hotspot:hover .pnlm-hotspot-base {
+    transform: none !important;
+  }
 }

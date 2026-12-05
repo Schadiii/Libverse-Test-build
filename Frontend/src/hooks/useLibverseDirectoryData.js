@@ -1,35 +1,31 @@
 import { useEffect, useMemo, useState } from "react";
 import { getConnectedNodes } from "../utils/LibverseHotspotCalculator.js";
+import {
+  categoryLabelFor,
+  humanNodeName,
+  zoneLabelFor,
+} from "../utils/LibverseNodeLabels.js";
+
+// Provisional cost of one floor change, in the same units as node x/y (metres).
+// Matches the RT-1 definition in the roadmap; replace when real weights exist.
+const FLOOR_CHANGE_METERS = 20;
 
 function normalizeNode(node) {
-  const displayName =
-    node.name ||
-    node.label ||
-    (node.title || "").replace(/\s*\((standard|door|stair|pwd)\)\s*$/i, "") ||
-    node.id;
-
-  const categoryMap = {
-    standard: "Destination",
-    door: "Entrance / Door",
-    stair: "Stairs",
-    pwd: "Accessible / PWD",
-  };
-
-  const categoryLabel =
-    node.category ||
-    node.typeLabel ||
-    categoryMap[node.type] ||
-    "Destination";
+  const displayName = humanNodeName(node);
+  const categoryLabel = categoryLabelFor(node);
+  const zoneLabel = zoneLabelFor(node.zone);
 
   return {
     ...node,
     displayName,
     categoryLabel,
+    zoneLabel,
     searchText: [
       displayName,
       node.id,
       node.title,
       node.zone,
+      zoneLabel,
       node.type,
       node.category,
       categoryLabel,
@@ -228,14 +224,17 @@ export function useLibverseDirectoryData({
     [allNodesByFloor]
   );
 
-  const searchResults = useMemo(() => {
-    const term = (query || "").trim().toLowerCase();
+  // Normalize separators/spacing so "main hall" hits "main_hall" (and vice versa).
+function normalizeMatch(text) {
+  return (text || "").toLowerCase().replace(/[\s_-]+/g, " ").trim();
+}
+
+const searchResults = useMemo(() => {
+    const term = normalizeMatch(query);
 
     if (!term) return [];
 
-    return allNodes
-      .filter((node) => node.searchText.includes(term))
-      .slice(0, 12);
+    return allNodes.filter((node) => normalizeMatch(node.searchText).includes(term));
   }, [allNodes, query]);
 
   const route = useMemo(() => {
@@ -255,10 +254,35 @@ export function useLibverseDirectoryData({
 
       if (from.floor === to.floor) {
         total += nodeDistance(from, to);
+      } else {
+        total += FLOOR_CHANGE_METERS;
       }
     }
 
     return total;
+  }, [route]);
+
+  // Cross-floor hops in the active route, in travel order. `stairNode` is the
+  // node the visitor stands on before the change; `arrivalNode` is the node
+  // they land on. Routes are contiguous, so this is normally 0 or 1 entries.
+  const routeTransitions = useMemo(() => {
+    const transitions = [];
+
+    for (let index = 1; index < route.length; index += 1) {
+      const from = route[index - 1].node;
+      const to = route[index].node;
+
+      if (!from || !to || from.floor === to.floor) continue;
+
+      transitions.push({
+        fromFloor: from.floor,
+        toFloor: to.floor,
+        stairNode: from,
+        arrivalNode: to,
+      });
+    }
+
+    return transitions;
   }, [route]);
 
   const routeNodeCount = Math.max(route.length - 1, 0);
@@ -268,6 +292,7 @@ export function useLibverseDirectoryData({
     allNodes,
     searchResults,
     route,
+    routeTransitions,
     routeDistance,
     routeNodeCount,
     loading,

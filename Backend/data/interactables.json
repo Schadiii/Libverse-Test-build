@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "poi_eliboutside_001_extinguisher",
+      "draft": true,
+      "nodeIds": ["eliboutside_node_001"],
+      "kind": "equipment",
+      "label": "Fire Extinguisher",
+      "yaw": 0,
+      "pitch": -8,
+      "content": {
+        "title": "Fire Extinguisher",
+        "subtitle": "Dry chemical (ABC) - small fires only",
+        "steps": [
+          "Pull the pin to break the seal.",
+          "Aim the nozzle at the base of the fire, not at the flames.",
+          "Squeeze the handle fully to release the powder.",
+          "Sweep side to side until the fire is out.",
+          "Back away and report to library staff, even if the fire looks out."
+        ],
+        "note": "Sound the alarm and alert staff first. Leave the area and call for help if the fire grows or the room fills with smoke."
+      }
+    }
+  ]
+}

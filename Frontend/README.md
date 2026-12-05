@@ -1,3 +1,15 @@
+# Libverse frontend
+
+## Panels and overlays — one at a time
+
+Every pop-up — panel, dropdown, sheet, modal — is registered in
+`src/hooks/useLibverseOverlay.js` and rendered from `isOpen("<id>")`.
+Do **not** give a new panel its own `useState` boolean: opening any overlay
+closes the current one, so two panels can never stack, and Escape closes it.
+Adding a panel means adding an id and a `toggle`/`open` call — nothing else.
+
+---
+
 # React + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.

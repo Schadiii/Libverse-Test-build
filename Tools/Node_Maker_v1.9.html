@@ -3,225 +3,390 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Libverse Node Maker v1.9 — Grid, Alignment & Validation</title>
+  <title>Libverse Node Maker — v1.9</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css">
   <style>
+    :root {
+      --bg-page: #0f172a;
+      --bg-panel: #1e293b;
+      --bg-input: #334155;
+      --border: #475569;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #0ea5e9;
+      --accent-hover: #0284c7;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #181818; color: #e0e0e0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; background: var(--bg-page); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
 
-    header { background: #222; border-bottom: 1px solid #333; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; height: 50px; flex-shrink: 0; }
-    .brand { font-weight: bold; font-size: 16px; color: #007acc; display: flex; align-items: center; gap: 8px; }
+    header { background: var(--bg-panel); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; height: 52px; flex-shrink: 0; }
+    .brand { font-weight: 700; font-size: 16px; color: var(--text); display: flex; align-items: center; gap: 10px; }
+    .brand svg { color: var(--accent); flex-shrink: 0; }
     .tabs { display: flex; height: 100%; }
-    .tab-btn { background: transparent; border: none; color: #888; padding: 0 20px; font-size: 13px; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s; }
-    .tab-btn:hover { color: #fff; background: #2a2a2a; }
-    .tab-btn.active { color: #00aaff; border-bottom-color: #00aaff; background: #1e1e1e; }
+    .tab-btn { background: transparent; border: none; color: var(--text-muted); padding: 0 20px; font-size: 14px; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.15s; display: inline-flex; align-items: center; gap: 8px; }
+    .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(14,165,233,0.08); }
 
-    .view-container { flex: 1; display: none; height: calc(100vh - 50px); overflow: hidden; }
+    .view-container { flex: 1; display: none; height: calc(100vh - 52px); overflow: hidden; }
     .view-container.active { display: flex; }
 
-    #canvas-container { flex: 1; overflow: auto; padding: 20px; background: #121212; position: relative; display: flex; justify-content: center; align-items: center; }
-    canvas { border: 1px solid #333; cursor: crosshair; background: #1a1a1a; box-shadow: 0 4px 20px rgba(0,0,0,0.5); transform-origin: center center; }
-    #sidebar { width: 420px; background: #222; border-left: 1px solid #333; padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; flex-shrink: 0; }
+    #canvas-container { flex: 1; overflow: auto; padding: 20px; background: var(--bg-page); position: relative; display: flex; justify-content: center; align-items: center; }
+    canvas { border: 1px solid var(--border); cursor: crosshair; background: var(--bg-panel); box-shadow: 0 4px 20px rgba(0,0,0,0.45); transform-origin: center center; position: relative; z-index: 1; }
+    .canvas-empty-state { position: absolute; inset: 24px; border: 2px dashed var(--border); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--text-muted); font-size: 14px; text-align: center; padding: 24px; pointer-events: none; z-index: 2; background: rgba(15,23,42,0.75); }
+    .canvas-empty-state.hidden { display: none; }
 
-    .panel { background: #1a1a1a; padding: 12px; border-radius: 6px; border: 1px solid #2e2e2e; display: flex; flex-direction: column; gap: 8px; }
-    .panel-title { font-size: 12px; font-weight: bold; color: #00aaff; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; display: flex; justify-content: space-between; align-items: center; }
-    
-    label { font-size: 11px; color: #aaa; margin-bottom: -4px; }
-    input, select, textarea { padding: 8px; background: #282828; border: 1px solid #444; color: #fff; border-radius: 4px; font-size: 12px; outline: none; }
-    input:focus, select:focus, textarea:focus { border-color: #007acc; }
-    textarea { height: 120px; font-family: monospace; font-size: 11px; resize: vertical; color: #00ff66; transition: border-color 0.2s; }
+    #sidebar { width: 430px; background: var(--bg-panel); border-left: 1px solid var(--border); padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; flex-shrink: 0; }
+
+    .panel { background: var(--bg-panel); padding: 12px; border-radius: 6px; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    .panel-title { font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; display: flex; justify-content: space-between; align-items: center; }
+
+    details.section-panel { background: var(--bg-page); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    details.section-panel.inspector-panel { border-color: var(--accent); background: rgba(14,165,233,0.06); }
+    details.section-panel > summary { list-style: none; cursor: pointer; padding: 10px 12px; font-size: 12px; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; justify-content: space-between; background: rgba(255,255,255,0.03); user-select: none; }
+    details.section-panel > summary::-webkit-details-marker { display: none; }
+    details.section-panel > summary:hover { background: rgba(255,255,255,0.06); }
+    details.section-panel > summary .chev { transition: transform 0.15s; color: var(--text-muted); }
+    details.section-panel[open] > summary .chev { transform: rotate(180deg); }
+    details.section-panel[open] > summary { border-bottom: 1px solid var(--border); color: var(--accent); }
+    .section-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    details.section-panel[open] .section-body { max-height: min(420px, 45vh); overflow-y: auto; padding-right: 10px; }
+    details.section-panel.inspector-panel[open] .section-body { max-height: min(520px, 55vh); }
+
+    details.sub-collapsible { background: rgba(15,23,42,0.5); border: 1px solid var(--border); border-radius: 5px; }
+    details.sub-collapsible > summary { list-style: none; cursor: pointer; padding: 8px 10px; font-size: 12px; font-weight: 600; color: var(--text-muted); display: flex; align-items: center; justify-content: space-between; }
+    details.sub-collapsible > summary::-webkit-details-marker { display: none; }
+    details.sub-collapsible[open] > summary { border-bottom: 1px solid var(--border); color: var(--text); }
+    .sub-collapsible-body { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+
+    .subcard { background: rgba(255,255,255,0.03); padding: 10px; border-radius: 5px; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+
+    label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+    input, select, textarea { padding: 8px 10px; background: var(--bg-input); border: 1px solid var(--border); color: var(--text); border-radius: 4px; font-size: 14px; outline: none; width: 100%; }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    textarea { height: 120px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; resize: vertical; color: var(--text); transition: border-color 0.2s; }
 
     .row { display: flex; gap: 8px; }
     .row > * { flex: 1; }
 
-    button { padding: 8px 12px; background: #007acc; color: white; border: none; cursor: pointer; font-weight: bold; border-radius: 4px; font-size: 12px; transition: background 0.2s; }
-    button:hover { background: #005999; }
-    button.success { background: #28a745; } button.success:hover { background: #218838; }
-    button.danger { background: #dc3545; } button.danger:hover { background: #c82333; }
-    button.secondary { background: #444; } button.secondary:hover { background: #555; }
+    button { padding: 8px 12px; background: var(--accent); color: #ffffff; border: 1px solid transparent; cursor: pointer; font-weight: 600; border-radius: 4px; font-size: 13px; transition: background 0.15s, border-color 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    button:hover { background: var(--accent-hover); }
+    button.success { background: var(--success); color: #052e16; } button.success:hover { filter: brightness(0.92); }
+    button.danger { background: var(--danger); color: #ffffff; } button.danger:hover { filter: brightness(0.92); }
+    button.secondary { background: var(--bg-input); color: var(--text); border-color: var(--border); } button.secondary:hover { background: var(--border); }
 
-    .legend { display: flex; gap: 8px; font-size: 10px; flex-wrap: wrap; background: #121212; padding: 6px; border-radius: 4px; border: 1px solid #282828; }
-    .legend-item { display: flex; align-items: center; gap: 4px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .legend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 8px; font-size: 12px; background: var(--bg-page); padding: 8px 10px; border-radius: 4px; border: 1px solid var(--border); color: var(--text-muted); }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
 
-    .inspector-panel { border-color: #007acc; background: #16222e; }
-    .thumb-preview { width: 100%; height: 90px; object-fit: cover; border-radius: 4px; border: 1px solid #444; background: #000; display: none; }
+    .inspector-panel { border-color: var(--accent); }
+    .thumb-preview { width: 100%; height: 90px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); background: #000; display: none; }
 
-    #renamer-container { flex: 1; padding: 24px; overflow-y: auto; background: #181818; display: flex; flex-direction: column; gap: 16px; }
-    .renamer-toolbar { display: flex; gap: 12px; background: #222; padding: 16px; border-radius: 8px; border: 1px solid #333; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-    
+    #renamer-container { flex: 1; padding: 24px; overflow-y: auto; background: var(--bg-page); display: flex; flex-direction: column; gap: 16px; }
+    .renamer-toolbar { display: flex; gap: 16px; background: var(--bg-panel); padding: 16px 20px; border-radius: 8px; border: 1px solid var(--border); align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .renamer-toolbar-left { flex: 1 1 280px; min-width: 240px; }
+    .renamer-toolbar-right { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+    .toolbar-field { display: flex; flex-direction: column; gap: 4px; min-width: 185px; }
+
     .asset-grid { display: flex; flex-direction: column; gap: 8px; }
-    .asset-row { display: flex; align-items: center; gap: 16px; background: #222; border: 1px solid #333; padding: 12px; border-radius: 6px; }
+    .asset-row { display: flex; align-items: center; gap: 16px; background: var(--bg-panel); border: 1px solid var(--border); padding: 12px 16px; border-radius: 6px; }
     .asset-info { flex: 1; display: flex; flex-direction: column; gap: 4px; }
-    .asset-id { font-weight: bold; color: #00aaff; font-size: 13px; }
-    .asset-path { font-size: 11px; color: #888; font-family: monospace; }
-    
-    .drop-zone { width: 220px; height: 60px; border: 2px dashed #555; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #aaa; text-align: center; padding: 4px; cursor: pointer; transition: all 0.2s; background: #1a1a1a; position: relative; overflow: hidden; }
-    .drop-zone:hover, .drop-zone.dragover { border-color: #00aaff; background: #202b36; color: #fff; }
-    .drop-zone img { width: 100%; height: 100%; object-fit: cover; position: absolute; top:0; left:0; opacity: 0.6; }
-    .drop-zone span { position: relative; z-index: 2; font-weight: bold; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+    .asset-id { font-weight: 700; color: var(--accent); font-size: 14px; }
+    .asset-path { font-size: 12px; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 
-    .tool-toggle { display:flex; align-items:center; gap:7px; font-size:11px; color:#ddd; }
-    .tool-toggle input { width:auto; accent-color:#00aaff; }
-    .guide-note { color:#aaa; font-size:10px; line-height:1.4; }
-    .validation-report { display:none; white-space:pre-wrap; font:11px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; max-height:260px; overflow:auto; padding:9px; background:#101010; border:1px solid #333; border-radius:4px; }
-    .validation-report .ok { color:#00ff66; }
-    .validation-report .warn { color:#ffcc66; }
-    .validation-report .error { color:#ff6b6b; }
-    .transition-select { width:100%; }
+    .drop-zone { width: 240px; height: 64px; border: 2px dashed var(--border); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--text-muted); text-align: center; padding: 6px; cursor: pointer; transition: all 0.2s; background: var(--bg-page); position: relative; overflow: hidden; }
+    .drop-zone:hover, .drop-zone.dragover { border-color: var(--accent); background: rgba(14,165,233,0.1); color: var(--text); }
+    .drop-zone img { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; opacity: 0.55; }
+    .drop-zone span { position: relative; z-index: 2; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,0.85); }
+
+    .empty-box { color: var(--text-muted); font-size: 14px; text-align: center; padding: 48px 24px; background: var(--bg-panel); border: 1px dashed var(--border); border-radius: 8px; }
+
+    .bulk-mapping-panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+    .bulk-mapping-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .bulk-mapping-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+    .bulk-mapping-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; background: var(--bg-page); border: 1px solid var(--border); border-radius: 6px; font-size: 13px; }
+    .bulk-mapping-row .node-name { font-weight: 600; color: var(--accent); min-width: 140px; }
+    .bulk-mapping-row .node-target { color: var(--text-muted); font-size: 11px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .bulk-mapping-row .file-name { color: var(--text); margin-left: auto; }
+    .bulk-mapping-row.unmatched { opacity: 0.55; }
+
+    .tool-toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; }
+    .tool-toggle input { width: auto; accent-color: var(--accent); }
+    .guide-note { color: var(--text-muted); font-size: 12px; line-height: 1.45; }
+    .validation-report { display: none; white-space: pre-wrap; font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; max-height: 260px; overflow: auto; padding: 10px; background: var(--bg-page); border: 1px solid var(--border); border-radius: 4px; color: var(--text); }
+    .validation-report .ok { color: var(--success); }
+    .validation-report .warn { color: var(--warning); }
+    .validation-report .error { color: var(--danger); }
+    .transition-select { width: 100%; }
+
+    /* Interactables Placer (Tab 3) */
+    #view-poi.active { flex-direction: column; padding: 16px 20px; gap: 14px; overflow-y: auto; background: var(--bg-page); }
+    .poi-stepper { display: flex; align-items: center; gap: 8px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; flex-wrap: wrap; flex-shrink: 0; }
+    .poi-step { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--text-muted); padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.03); border: 1px solid transparent; }
+    .poi-step .step-num { width: 20px; height: 20px; border-radius: 50%; background: var(--bg-input); color: var(--text-muted); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+    .poi-step.active { color: var(--text); border-color: var(--accent); background: rgba(14,165,233,0.14); }
+    .poi-step.active .step-num { background: var(--accent); color: #fff; }
+    .poi-step.done { color: var(--success); }
+    .poi-step.done .step-num { background: rgba(34,197,94,0.2); color: var(--success); }
+    .poi-step-sep { color: var(--border); font-size: 12px; }
+
+    .poi-columns { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; align-items: start; flex: 1; min-height: 0; }
+    @media (max-width: 1024px) {
+      .poi-columns { grid-template-columns: 1fr; }
+    }
+    .poi-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+    .pano-wrapper { position: relative; height: 390px; background: var(--bg-page); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    #panoHost { width: 100%; height: 100%; }
+    #panoHost .pnlm-container { cursor: pointer; }
+    .pano-empty-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; color: var(--text-muted); font-size: 14px; pointer-events: none; background: var(--bg-page); z-index: 2; }
+    .pano-empty-overlay.hidden { display: none; }
+
+    .poi-placer-marker.pnlm-hotspot { width: 10px !important; height: 10px !important; margin-left: -5px !important; margin-top: -5px !important; }
+    .poi-placer-marker.pnlm-hotspot-base { width: 12px !important; height: 12px !important; border-radius: 50% !important; background: var(--warning) !important; border-color: var(--warning) !important; box-shadow: 0 0 0 3px rgba(245,158,11,0.35); }
+    #poiSteps { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; height: 96px; }
+
+    .poi-list-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 8px; border-bottom: 1px solid var(--border); font-size: 13px; border-radius: 4px; }
+    .poi-list-row:last-child { border-bottom: none; }
+    .poi-list-row:hover { background: rgba(255,255,255,0.03); }
+    .poi-list-row a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .poi-list-row a:hover { text-decoration: underline; }
+    .poi-badge { font-size: 11px; padding: 2px 6px; border-radius: 4px; background: var(--bg-input); color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+
+    .unsaved-indicator { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); }
+    .unsaved-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); display: inline-block; }
+    .unsaved-indicator.dirty { color: var(--warning); }
+    .unsaved-indicator.dirty .unsaved-dot { background: var(--warning); }
+
+    /* Toast notification */
+    #toastHost { position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .toast-msg { background: var(--bg-panel); color: var(--text); border: 1px solid var(--accent); border-left: 4px solid var(--accent); padding: 10px 14px; border-radius: 6px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,0.45); opacity: 1; transition: opacity 0.25s; max-width: 360px; }
   </style>
 </head>
 <body>
 
   <header>
-    <div class="brand">📌 Node Maker v1.9 - Grid Snap, Smart Align & Data Validation</div>
+    <div class="brand">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      <span>Libverse Node Maker — v1.9</span>
+    </div>
     <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('editor')">Tab 1: Node Generator & Map Editor</button>
-      <button class="tab-btn" onclick="switchTab('renamer')">Tab 2: 360 Asset Renamer & Sync</button>
+      <button class="tab-btn active" onclick="switchTab('editor')">Tab 1: Map &amp; Nodes</button>
+      <button class="tab-btn" onclick="switchTab('renamer')">Tab 2: Photo Matcher</button>
+      <button class="tab-btn" onclick="switchTab('poi')">Tab 3: Interactive Objects</button>
     </div>
   </header>
 
   <div id="view-editor" class="view-container active">
     <div id="canvas-container">
+      <div id="canvasEmptyState" class="canvas-empty-state">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+        <div>Import a nodes.json file or drag a floor plan image here</div>
+      </div>
       <canvas id="floorplan"></canvas>
     </div>
 
     <div id="sidebar">
-      <div class="panel">
-        <div class="panel-title">1. Floorplan Configuration</div>
-        <label>Select Floor Plan Image</label>
-        <input type="file" id="fileInput" accept="image/*">
-
-        <!-- Display Zoom & Viewport Controls -->
-        <div style="background: #121212; padding: 8px; border-radius: 4px; border: 1px solid #282828; margin-top: 4px; display: flex; flex-direction: column; gap: 6px;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <label style="color:#00aaff; font-weight:bold;">Viewport Zoom:</label>
-            <span id="zoomVal" style="font-size:11px; font-family:monospace; color:#fff;">100%</span>
+      <details class="section-panel" open>
+        <summary>
+          <span>1. Floor Setup</span>
+          <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="section-body">
+          <div>
+            <label for="fileInput">Select Floor Plan Image</label>
+            <input type="file" id="fileInput" accept="image/*" style="margin-top:4px;">
           </div>
-          <div class="row" style="align-items: center;">
-            <input type="range" id="zoomSlider" min="10" max="200" value="100" style="flex:2;">
-            <button class="secondary" onclick="fitImageToScreen()" style="padding:4px 8px; font-size:10px;">🔍 Fit to View</button>
+
+          <div class="row">
+            <div>
+              <label for="floorPrefix">Floor ID</label>
+              <input type="text" id="floorPrefix" value="f1" placeholder="e.g. f1">
+            </div>
+            <div>
+              <label for="pxPerMeter">Px / Meter Ratio</label>
+              <input type="number" id="pxPerMeter" value="50">
+            </div>
+          </div>
+
+          <div class="subcard">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <label style="color:var(--accent); font-weight:600;">Viewport Zoom</label>
+              <span id="zoomVal" style="font-size:12px; font-family:monospace; color:var(--text);">100%</span>
+            </div>
+            <div class="row" style="align-items: center;">
+              <input type="range" id="zoomSlider" min="10" max="200" value="100" style="flex:2;">
+              <button class="secondary" onclick="fitImageToScreen()" style="padding:6px 10px; font-size:12px; flex:1;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                Fit to View
+              </button>
+            </div>
+          </div>
+
+          <div class="subcard">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <label style="color:var(--success); font-weight:600;">Node Marker Size Scale</label>
+              <span id="nodeSizeVal" style="font-size:12px; font-family:monospace; color:var(--text);">100%</span>
+            </div>
+            <div class="row" style="align-items: center;">
+              <input type="range" id="nodeSizeSlider" min="30" max="350" value="100" style="flex:2;">
+              <button class="secondary" onclick="resetNodeSizeScale()" style="padding:6px 10px; font-size:12px; flex:1;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                Auto Baseline
+              </button>
+            </div>
           </div>
         </div>
+      </details>
 
-        <!-- Adaptive Node Marker Scaling Control -->
-        <div style="background: #121212; padding: 8px; border-radius: 4px; border: 1px solid #282828; display: flex; flex-direction: column; gap: 6px;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <label style="color:#00ff66; font-weight:bold;">Node Marker Size Scale:</label>
-            <span id="nodeSizeVal" style="font-size:11px; font-family:monospace; color:#fff;">100%</span>
-          </div>
-          <div class="row" style="align-items: center;">
-            <input type="range" id="nodeSizeSlider" min="30" max="350" value="100" style="flex:2;">
-            <button class="secondary" onclick="resetNodeSizeScale()" style="padding:4px 8px; font-size:10px;">↺ Auto Baseline</button>
-          </div>
-        </div>
-
-        <div style="background:#121212;padding:8px;border-radius:4px;border:1px solid #282828;display:flex;flex-direction:column;gap:7px;">
-          <div style="color:#00aaff;font-size:11px;font-weight:bold;">Node Placement Assistance</div>
+      <details class="section-panel">
+        <summary>
+          <span>2. Placement Assistance</span>
+          <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="section-body">
           <label class="tool-toggle"><input type="checkbox" id="gridSnapToggle"> Grid Snap (off by default)</label>
           <div class="row" style="align-items:center;"><label for="gridSizeInput">Grid spacing (px)</label><input type="number" id="gridSizeInput" min="2" max="500" step="1" value="20"></div>
           <label class="tool-toggle"><input type="checkbox" id="smartAlignToggle"> Smart Align (off by default)</label>
           <div class="row" style="align-items:center;"><label for="alignToleranceInput">Align tolerance (px)</label><input type="number" id="alignToleranceInput" min="1" max="100" value="8"></div>
           <div class="guide-note">Grid Snap and Smart Align are independent. Guides appear while dragging; heading rotation and meter coordinates remain intact.</div>
         </div>
+      </details>
 
-        <div class="row">
+      <details class="section-panel">
+        <summary>
+          <span>3. Pathing &amp; Schema</span>
+          <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="section-body">
           <div>
-            <label>Floor ID</label>
-            <input type="text" id="floorPrefix" value="f1" placeholder="e.g. f1">
+            <label for="pathTemplateInput">Panorama Path Schema Template</label>
+            <input type="text" id="pathTemplateInput" value="/assets/360/{floor}/node_{num}.jpg" placeholder="/assets/360/{floor}/node_{num}.jpg" style="margin-top:4px;">
           </div>
+          <button class="secondary" onclick="applyBulkPathRemap()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            Bulk Re-map All Image Paths
+          </button>
+          <div class="guide-note" style="background:rgba(14,165,233,0.08); border:1px solid rgba(14,165,233,0.25); padding:8px 10px; border-radius:4px; color:var(--text);">
+            <strong style="color:var(--accent);">Controls:</strong><br>
+            • <strong>Click + Drag Node:</strong> Move single or selected group.<br>
+            • <strong>Box Select:</strong> Drag on empty space to multi-select.<br>
+            • <strong>Shift + Click Node:</strong> Toggle multi-selection.<br>
+            • <strong>Shift + Drag Node:</strong> Toggle path connection.
+          </div>
+        </div>
+      </details>
+
+      <details class="section-panel" open>
+        <summary>
+          <span>4. Zone &amp; Node Type</span>
+          <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="section-body">
           <div>
-            <label>Px / Meter Ratio</label>
-            <input type="number" id="pxPerMeter" value="50">
+            <label for="zoneSelect">Select Active Zone</label>
+            <select id="zoneSelect" style="margin-top:4px;"></select>
+          </div>
+
+          <div class="row">
+            <input type="text" id="newZoneInput" placeholder="New Zone ID (e.g. mainpathway)" style="flex:2;">
+            <button class="secondary" onclick="addNewZone()" style="flex:1;">+ Add Zone</button>
+          </div>
+
+          <div>
+            <label for="nodeTypeSelect">Active Node Type</label>
+            <select id="nodeTypeSelect" style="margin-top:4px;">
+              <option value="standard">Standard Path (Red)</option>
+              <option value="door">Doorway / Gateway Passage (Yellow)</option>
+              <option value="stair">Stairs / Inter-floor Portal (Blue)</option>
+              <option value="pwd">PWD / Accessible Ramp / Elevator (Green)</option>
+              <option value="fire_exit">Fire Exit (Orange)</option>
+              <option value="fire_extinguisher">Fire Extinguisher (Red-orange)</option>
+            </select>
+          </div>
+
+          <div class="legend">
+            <span class="legend-item"><span class="dot" style="background:#ff0055;"></span> Standard</span>
+            <span class="legend-item"><span class="dot" style="background:#ffaa00;"></span> Gateway</span>
+            <span class="legend-item"><span class="dot" style="background:#00aaff;"></span> Stair</span>
+            <span class="legend-item"><span class="dot" style="background:#00ff66;"></span> PWD</span>
+            <span class="legend-item"><span class="dot" style="background:#ff8800;"></span> Fire Exit</span>
+            <span class="legend-item"><span class="dot" style="background:#ff5533;"></span> Extinguisher</span>
           </div>
         </div>
-      </div>
+      </details>
 
-      <div class="panel">
-        <div class="panel-title">2. Pathing & Schema Engine</div>
-        <label>Panorama Path Schema Template</label>
-        <input type="text" id="pathTemplateInput" value="/assets/360/{floor}/node_{num}.jpg" placeholder="/assets/360/{floor}/node_{num}.jpg">
-        <button class="secondary" onclick="applyBulkPathRemap()">⚡ Bulk Re-map All Image Paths</button>
-        <div style="font-size: 11px; color: #00aaff; margin-top: 4px; line-height: 1.4;">
-          💡 <strong>Controls:</strong><br>
-          • <strong>Click + Drag Node:</strong> Move single or selected group.<br>
-          • <strong>Box Select:</strong> Drag on empty space to multi-select.<br>
-          • <strong>Shift + Click Node:</strong> Toggle multi-selection.<br>
-          • <strong>Shift + Drag Node:</strong> Toggle path connection.
+      <details class="section-panel inspector-panel" open>
+        <summary>
+          <span>5. Node Inspector</span>
+          <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="section-body">
+          <div id="inspectorContent" style="font-size:13px; color:var(--text-muted);">No node selected. Click any canvas marker to inspect or modify properties.</div>
         </div>
-      </div>
+      </details>
 
-      <div class="panel">
-        <div class="panel-title">3. Zone Preset Manager</div>
-        <label>Select Active Zone</label>
-        <select id="zoneSelect"></select>
+      <details class="section-panel" open>
+        <summary>
+          <span>6. Import / Export / Validator</span>
+          <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="section-body">
+          <input type="file" id="jsonFileInput" accept=".json" style="display: none;">
 
-        <div class="row">
-          <input type="text" id="newZoneInput" placeholder="New Zone ID (e.g. mainpathway)">
-          <button class="secondary" onclick="addNewZone()">+ Add Zone</button>
+          <div class="row">
+            <button class="success" onclick="importJSON()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Upload / Import JSON
+            </button>
+            <button class="success" onclick="downloadJSON()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download nodes.json
+            </button>
+          </div>
+          <div class="row">
+            <button class="secondary" onclick="copyJSON()">Copy Raw Text</button>
+            <button class="danger" onclick="clearAllNodes()">Clear All</button>
+          </div>
+
+          <details class="sub-collapsible">
+            <summary>
+              <span>Raw JSON Text / Drag &amp; Drop Target</span>
+              <span style="font-size:11px; color:var(--accent);">Expand to paste or drop</span>
+            </summary>
+            <div class="sub-collapsible-body">
+              <textarea id="output" placeholder="Paste JSON here, drag & drop a .json file here, or click Upload / Import JSON above..."></textarea>
+            </div>
+          </details>
+
+          <div class="subcard" style="margin-top:2px;">
+            <div style="font-size:12px; font-weight:700; color:var(--text);">Read-only Data Validator</div>
+            <div class="guide-note">Checks structure, IDs, references, floor transitions, coordinates, panorama paths, and node types. This never edits or auto-fixes your JSON.</div>
+            <button class="secondary" onclick="validateNodeData()">Run Validation</button>
+            <div id="validationReport" class="validation-report" role="status" aria-live="polite"></div>
+          </div>
         </div>
-
-        <label>Active Node Type</label>
-        <select id="nodeTypeSelect">
-          <option value="standard">Standard Path (Red)</option>
-          <option value="door">Doorway / Gateway Passage (Yellow)</option>
-          <option value="stair">Stairs / Inter-floor Portal (Blue)</option>
-          <option value="pwd">PWD / Accessible Ramp / Elevator (Green)</option>
-          <option value="fire_exit">Fire Exit (Orange)</option>
-          <option value="fire_extinguisher">Fire Extinguisher (Red-orange)</option>
-        </select>
-
-        <div class="legend">
-          <span class="legend-item"><span class="dot" style="background:#ff0055;"></span> Standard</span>
-          <span class="legend-item"><span class="dot" style="background:#ffaa00;"></span> Gateway</span>
-          <span class="legend-item"><span class="dot" style="background:#00aaff;"></span> Stair</span>
-          <span class="legend-item"><span class="dot" style="background:#00ff66;"></span> PWD</span>
-          <span class="legend-item"><span class="dot" style="background:#ff8800;"></span> Fire Exit</span>
-          <span class="legend-item"><span class="dot" style="background:#ff5533;"></span> Extinguisher</span>
-        </div>
-      </div>
-
-      <div class="panel inspector-panel">
-        <div class="panel-title">4. Node Inspector</div>
-        <div id="inspectorContent" style="font-size:12px; color:#aaa;">No node selected. Click any canvas marker to inspect or modify properties.</div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-title">5. JSON Map Export & Import</div>
-        <textarea id="output" placeholder="Paste JSON here, drag & drop a .json file here, or click Upload / Import JSON below..."></textarea>
-        <input type="file" id="jsonFileInput" accept=".json" style="display: none;">
-        
-        <div class="row">
-          <button class="success" onclick="importJSON()">Upload / Import JSON</button>
-          <button class="success" onclick="downloadJSON()">Download nodes.json</button>
-        </div>
-        <div class="row" style="margin-top: 4px;">
-          <button onclick="copyJSON()">Copy Raw Text</button>
-          <button class="danger" onclick="clearAllNodes()">Clear All</button>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-title">6. Read-only Data Validator</div>
-        <div style="font-size:11px;color:#aaa;line-height:1.4;">Checks structure, IDs, references, floor transitions, coordinates, panorama paths, and node types. This never edits or auto-fixes your JSON.</div>
-        <button class="secondary" onclick="validateNodeData()">Run Validation</button>
-        <div id="validationReport" class="validation-report" role="status" aria-live="polite"></div>
-      </div>
+      </details>
     </div>
   </div>
 
   <div id="view-renamer" class="view-container">
     <div id="renamer-container">
       <div class="renamer-toolbar">
-        <div>
-          <h3 style="color:#00aaff; margin-bottom:4px;">360° Photo Asset Matcher & Resizer</h3>
-          <p style="font-size:12px; color:#aaa;">Match photos, remove unneeded assignments, and automatically compress high-res photos for web performance before downloading.</p>
+        <div class="renamer-toolbar-left">
+          <h3 style="color:var(--text); font-size:16px; margin-bottom:4px;">360° Photo Asset Matcher &amp; Resizer</h3>
+          <p style="font-size:13px; color:var(--text-muted);">Match photos, remove unneeded assignments, and automatically compress high-res photos for web performance before downloading.</p>
         </div>
 
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <div style="display:flex; flex-direction:column; gap:2px;">
-            <label style="font-size:10px; color:#aaa;">Web Resizer Max Width:</label>
-            <select id="compressRes" style="padding:4px; font-size:11px;">
+        <div class="renamer-toolbar-right">
+          <div class="toolbar-field">
+            <label for="compressRes">Web Resizer Max Width</label>
+            <select id="compressRes">
               <option value="4096" selected>4K Web (4096px - Recommended)</option>
               <option value="2048">2K Web (2048px - Ultra Fast)</option>
               <option value="8192">8K High Res (8192px)</option>
@@ -229,9 +394,9 @@
             </select>
           </div>
 
-          <div style="display:flex; flex-direction:column; gap:2px;">
-            <label style="font-size:10px; color:#aaa;">JPEG Quality:</label>
-            <select id="compressQuality" style="padding:4px; font-size:11px;">
+          <div class="toolbar-field">
+            <label for="compressQuality">JPEG Quality</label>
+            <select id="compressQuality">
               <option value="0.85" selected>85% Quality (Balanced)</option>
               <option value="0.75">75% Quality (Smaller Size)</option>
               <option value="0.92">92% Quality (High Detail)</option>
@@ -239,16 +404,167 @@
             </select>
           </div>
 
-          <button class="success" onclick="syncDirectToFolder()" id="btnSync">📁 Select Local Directory (Direct Sync)</button>
-          <button onclick="exportAssetsZip()" id="btnZip">📦 Download All as ZIP</button>
+          <button class="success" onclick="openBulkPhotoPicker()" id="btnBulkPick">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+            Select Photos in Order…
+          </button>
+          <button class="success" onclick="syncDirectToFolder()" id="btnSync">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            Select Local Directory (Direct Sync)
+          </button>
+          <button onclick="exportAssetsZip()" id="btnZip">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download All as ZIP
+          </button>
         </div>
       </div>
 
+      <input type="file" id="bulkPhotoInput" accept="image/*" multiple style="display:none" onchange="handleBulkFileSelect(event)">
+
+      <div id="bulkMappingPanel" class="bulk-mapping-panel" style="display:none;">
+        <div class="bulk-mapping-header">
+          <div>
+            <div class="panel-title" style="margin-bottom:4px;">Bulk Assignment Preview</div>
+            <div class="guide-note" id="bulkMappingSummary">No files selected.</div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="secondary" onclick="cancelBulkPhotoMapping()">Cancel</button>
+            <button class="success" onclick="applyBulkPhotoMapping()">Apply Mapping</button>
+          </div>
+        </div>
+        <div class="bulk-mapping-list" id="bulkMappingList"></div>
+      </div>
+
       <div class="asset-grid" id="assetGrid">
-        <div style="color:#666; font-size:13px; text-align:center; padding:40px;">No nodes loaded. Add nodes on Tab 1 or import a nodes.json file first.</div>
+        <div class="empty-box">No nodes loaded. Add nodes on Tab 1 or import a nodes.json file first.</div>
       </div>
     </div>
   </div>
+
+  <div id="view-poi" class="view-container">
+    <div class="poi-stepper" id="poiStepper" aria-label="Interactive Object Placement Steps">
+      <div class="poi-step active" id="poiStep1"><span class="step-num">1</span><span>Select node</span></div>
+      <span class="poi-step-sep">→</span>
+      <div class="poi-step" id="poiStep2"><span class="step-num">2</span><span>Load panorama</span></div>
+      <span class="poi-step-sep">→</span>
+      <div class="poi-step" id="poiStep3"><span class="step-num">3</span><span>Click object</span></div>
+      <span class="poi-step-sep">→</span>
+      <div class="poi-step" id="poiStep4"><span class="step-num">4</span><span>Write guide</span></div>
+      <span class="poi-step-sep">→</span>
+      <div class="poi-step" id="poiStep5"><span class="step-num">5</span><span>Save</span></div>
+    </div>
+
+    <div class="poi-columns">
+      <div class="poi-col">
+        <div class="panel">
+          <div class="panel-title">Panorama Viewer &amp; Node Controls</div>
+          <p class="guide-note">Click the panorama to drop a marker, then fill the guide editor on the right and click <strong>Add/Update Interactable</strong>. Marks are recorded as <code>yaw</code>/<code>pitch</code> inside <code>Backend/data/interactables.json</code> — no node data is modified.</p>
+
+          <div class="row" style="align-items:center;">
+            <div style="flex:2;">
+              <label for="poiNodeSelect">Panorama Node</label>
+              <select id="poiNodeSelect" onchange="poiSelectNode(this.value)" style="margin-top:4px;"></select>
+            </div>
+            <div style="display:flex; gap:6px; align-items:flex-end; padding-top:18px; flex:2;">
+              <button onclick="poiLoadPanorama()" style="flex:1;">Load</button>
+              <button class="secondary" onclick="poiChoosePanoramaFile()" style="flex:1;">Choose Panorama File...</button>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; min-height:20px;">
+            <div id="poiInfo" style="font-size:12px; color:var(--success);"></div>
+            <span id="poiHoverCoords" style="color:var(--accent); font-size:12px; font-family:monospace;"></span>
+          </div>
+
+          <div class="pano-wrapper">
+            <div id="panoEmptyOverlay" class="pano-empty-overlay">Select a node, then click Load to open its panorama.</div>
+            <div id="panoHost"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Interactables on this node</div>
+          <div id="poiList" style="font-size:13px; color:var(--text-muted);">No interactables on this node yet. Click the panorama to place one.</div>
+        </div>
+
+        <details class="section-panel" open>
+          <summary>
+            <span>All Interactive Objects (<span id="poiGlobalCount">0</span>)</span>
+            <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div class="section-body">
+            <div id="poiGlobalList" style="font-size:13px; color:var(--text-muted);">No interactive objects loaded or created yet.</div>
+          </div>
+        </details>
+      </div>
+
+      <div class="poi-col">
+        <div class="panel">
+          <div class="panel-title">Guide Editor (New / Edit Interactable)</div>
+          <div>
+            <label for="poiKindSelect">Type</label>
+            <select id="poiKindSelect" style="margin-top:4px;">
+              <option value="equipment">Equipment</option>
+              <option value="exit">Fire Exit</option>
+              <option value="amenity">Amenity</option>
+            </select>
+          </div>
+          <div>
+            <label for="poiLabel">Label (short, shown in the map tooltip)</label>
+            <input type="text" id="poiLabel" placeholder="Fire Extinguisher" style="margin-top:4px;">
+          </div>
+          <div>
+            <label for="poiTitle">Guide title (heading of the info panel)</label>
+            <input type="text" id="poiTitle" placeholder="How to use the Fire Extinguisher" style="margin-top:4px;">
+          </div>
+          <div>
+            <label for="poiSubtitle">Guide subtitle (one line)</label>
+            <input type="text" id="poiSubtitle" placeholder="Dry chemical (ABC)" style="margin-top:4px;">
+          </div>
+          <div>
+            <label for="poiSteps">Guide steps (one per line)</label>
+            <textarea id="poiSteps" rows="4" placeholder="Pull the pin&#10;Aim at the base&#10;Squeeze the handle&#10;Sweep side to side" style="margin-top:4px;"></textarea>
+          </div>
+          <div>
+            <label for="poiNote">Safety note / tip (optional)</label>
+            <input type="text" id="poiNote" placeholder="Back away and sound the alarm" style="margin-top:4px;">
+          </div>
+          <div class="row" style="margin-top:4px;">
+            <button class="success" onclick="poiSaveItem()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              Add/Update Interactable
+            </button>
+            <button class="danger" onclick="poiDeleteSelected()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              Delete Selected
+            </button>
+          </div>
+          <div id="poiSavedForNode" style="font-size:12px; color:var(--text-muted); margin-top:2px;"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>Import / Export</span>
+            <span id="poiDirtyStatus" class="unsaved-indicator"><span class="unsaved-dot"></span><span id="poiDirtyText">All changes saved</span></span>
+          </div>
+          <div class="row">
+            <button class="secondary" onclick="poiImport()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Import interactables.json
+            </button>
+            <button class="success" onclick="poiExport()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download interactables.json
+            </button>
+          </div>
+          <input type="file" id="poiImportInput" accept=".json" style="display:none;" onchange="poiImportFile(event)">
+          <input type="file" id="poiPanoramaInput" accept="image/*" style="display:none;" onchange="poiHandlePanoramaFile(event)">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastHost" aria-live="polite"></div>
 
   <script>
     let img = new Image();
@@ -257,6 +573,7 @@
     let selectedIndices = new Set();
     let zones = ['main_hall', 'mainpathway', 'elib_section_1', 'stairwell'];
     let mappedFiles = {};
+    let bulkPendingFiles = [];
 
     let isConnecting = false;
     let connectStartNode = null;
@@ -301,11 +618,74 @@
     const nodeSizeSlider = document.getElementById('nodeSizeSlider');
     const nodeSizeVal = document.getElementById('nodeSizeVal');
 
+    function showToast(msg) {
+      const host = document.getElementById('toastHost');
+      if (!host) return;
+      const el = document.createElement('div');
+      el.className = 'toast-msg';
+      el.textContent = msg;
+      host.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 3000);
+    }
+
+    function updateCanvasEmptyState() {
+      const emptyEl = document.getElementById('canvasEmptyState');
+      if (!emptyEl) return;
+      if (img.src || nodes.length > 0) {
+        emptyEl.classList.add('hidden');
+      } else {
+        emptyEl.classList.remove('hidden');
+      }
+    }
+
+    function loadFloorPlanFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        img.onload = () => {
+          canvas.width = img.width;
+          canvas.height = img.height;
+          autoResolutionScale = calculateAutoResolutionScale();
+          fitImageToScreen();
+          recalculatePixelsFromMeters();
+          updateCanvasEmptyState();
+          redraw();
+        };
+        img.src = evt.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
     function init() {
       renderZoneDropdown();
       setupDragAndDropJSON();
       setupCanvasInteractions();
       setupSliderControls();
+      updateCanvasEmptyState();
+      const canvasContainer = document.getElementById('canvas-container');
+      if (canvasContainer) {
+        canvasContainer.addEventListener('dragover', (e) => { e.preventDefault(); });
+        canvasContainer.addEventListener('drop', (e) => {
+          e.preventDefault();
+          const files = e.dataTransfer && e.dataTransfer.files;
+          if (!files || !files.length) return;
+          const f = files[0];
+          if (f.type.startsWith('image/')) {
+            loadFloorPlanFile(f);
+          } else if (f.name.endsWith('.json') || f.type === 'application/json') {
+            const reader = new FileReader();
+            reader.onload = (evt) => loadJSONData(evt.target.result);
+            reader.readAsText(f);
+          }
+        });
+      }
+      ['poiLabel', 'poiTitle', 'poiSubtitle', 'poiSteps', 'poiNote'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', () => { poiJustSaved = false; poiUpdateSteps(); });
+      });
     }
 
     function switchTab(tab) {
@@ -316,6 +696,10 @@
         document.querySelectorAll('.tab-btn')[0].classList.add('active');
         document.getElementById('view-editor').classList.add('active');
         redraw();
+      } else if (tab === 'poi') {
+        document.querySelectorAll('.tab-btn')[2].classList.add('active');
+        document.getElementById('view-poi').classList.add('active');
+        poiNodeSelect();
       } else {
         document.querySelectorAll('.tab-btn')[1].classList.add('active');
         document.getElementById('view-renamer').classList.add('active');
@@ -405,19 +789,7 @@
     fileInput.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (evt) => {
-        img.onload = () => {
-          canvas.width = img.width;
-          canvas.height = img.height;
-          autoResolutionScale = calculateAutoResolutionScale();
-          fitImageToScreen();
-          recalculatePixelsFromMeters();
-          redraw();
-        };
-        img.src = evt.target.result;
-      };
-      reader.readAsDataURL(file);
+      loadFloorPlanFile(file);
     });
 
     function setupCanvasInteractions() {
@@ -692,6 +1064,7 @@
     }
 
     function redraw() {
+      updateCanvasEmptyState();
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       if (img.src) ctx.drawImage(img, 0, 0);
 
@@ -814,8 +1187,8 @@
       if (selectedIndices.size > 1) {
         inspectorContent.innerHTML = `
           <div style="display:flex; flex-direction:column; gap:8px;">
-            <div style="color:#00aaff; font-weight:bold;">Group Selection Active</div>
-            <div style="font-size:11px; color:#aaa;">Selected <strong>${selectedIndices.size}</strong> nodes.</div>
+            <div style="color:var(--accent); font-weight:700;">Group Selection Active</div>
+            <div style="font-size:12px; color:var(--text-muted);">Selected <strong>${selectedIndices.size}</strong> nodes.</div>
             
             <label>Bulk Assign Zone:</label>
             <select id="bulkZoneSelect">
@@ -848,7 +1221,7 @@
 
       inspectorContent.innerHTML = `
         <div style="display:flex; flex-direction:column; gap:8px;">
-          <div><strong>ID:</strong> <span style="color:#00aaff;">${n.id}</span> (X: ${n.x}m, Y: ${n.y}m)</div>
+          <div><strong>ID:</strong> <span style="color:var(--accent);">${n.id}</span> (X: ${n.x}m, Y: ${n.y}m)</div>
           
           <label>Title / Descriptor:</label>
           <input type="text" id="editTitle" value="${n.title}">
@@ -876,8 +1249,8 @@
             <option value="fire_extinguisher" ${n.type === 'fire_extinguisher' ? 'selected' : ''}>Fire Extinguisher</option>
           </select>
 
-          <div id="floorTransitionGroup" style="display: ${n.type === 'stair' || n.type === 'pwd' ? 'flex' : 'none'}; flex-direction: column; gap: 6px; border-left: 3px solid #00aaff; padding-left: 8px; margin: 4px 0;">
-            <label style="color:#00aaff; font-weight:bold;">Paired Cross-Floor Transition</label>
+          <div id="floorTransitionGroup" style="display: ${n.type === 'stair' || n.type === 'pwd' ? 'flex' : 'none'}; flex-direction: column; gap: 6px; border-left: 3px solid var(--accent); padding-left: 8px; margin: 4px 0;">
+            <label style="color:var(--accent); font-weight:700;">Paired Cross-Floor Transition</label>
             <label>Destination node (select to auto-fill floor and ID)</label>
             <select id="editDestinationNode" class="transition-select">
               <option value="">-- Select destination node --</option>
@@ -895,8 +1268,8 @@
             </div>
           </div>
 
-          <div style="font-size:11px; color:#aaa; background:#121212; padding:6px; border-radius:4px;">
-            <strong>Linked Connections:</strong> <span style="color:#00ff66;">${connectedList || 'None (Hold Shift + Drag on map to link)'}</span>
+          <div style="font-size:12px; color:var(--text-muted); background:var(--bg-page); padding:8px; border-radius:4px; border:1px solid var(--border);">
+            <strong>Linked Connections:</strong> <span style="color:var(--success);">${connectedList || 'None (Hold Shift + Drag on map to link)'}</span>
           </div>
 
           <label>Panorama File Path:</label>
@@ -944,7 +1317,7 @@
         nodes[idx].zone = zVal;
       });
       updateOutput();
-      alert(`Updated zone to "${zVal}" for ${selectedIndices.size} selected nodes.`);
+      showToast(`Updated zone to "${zVal}" for ${selectedIndices.size} selected nodes.`);
     }
 
     function deleteSelectedGroup() {
@@ -990,13 +1363,13 @@
           destination.targetFloor = n.floor || null;
           destination.targetNodeId = n.id;
         } else if (n.targetNodeId && !destination) {
-          alert(`Target node "${n.targetNodeId}" is not loaded. The manual target fields were preserved for validation.`);
+          showToast(`Target node "${n.targetNodeId}" is not loaded. The manual target fields were preserved for validation.`);
         }
       }
 
       updateOutput();
       redraw();
-      alert(`Node ${n.id} updated!`);
+      showToast(`Node ${n.id} updated!`);
     }
 
     function deleteSelectedNode() {
@@ -1097,7 +1470,7 @@
       updateOutput();
       if (selectedIndex >= 0) renderInspector();
       redraw();
-      alert(`Successfully updated image paths for all ${nodes.length} nodes!`);
+      showToast(`Successfully updated image paths for all ${nodes.length} nodes!`);
     }
 
     function updateOutput() {
@@ -1109,7 +1482,7 @@
       try {
         const parsed = JSON.parse(jsonText);
         if (!Array.isArray(parsed)) {
-          alert("Invalid JSON structure. Expected an array of nodes.");
+          showToast("Invalid JSON structure. Expected an array of nodes.");
           return;
         }
         nodes = parsed;
@@ -1117,11 +1490,13 @@
         selectedIndices.clear();
         selectedIndex = -1;
         renderInspector();
+        updateCanvasEmptyState();
         redraw();
         updateOutput();
-        alert(`Successfully imported ${nodes.length} nodes!`);
+        poiNodeSelect();
+        showToast(`Successfully imported ${nodes.length} nodes!`);
       } catch (err) {
-        alert("Invalid JSON format. Please check the file contents.");
+        showToast("Invalid JSON format. Please check the file contents.");
       }
     }
 
@@ -1146,7 +1521,7 @@
     function setupDragAndDropJSON() {
       output.addEventListener('dragover', (e) => {
         e.preventDefault();
-        output.style.borderColor = "#007acc";
+        output.style.borderColor = "var(--accent)";
       });
 
       output.addEventListener('dragleave', () => {
@@ -1162,7 +1537,7 @@
 
         const file = files[0];
         if (file.type !== "application/json" && !file.name.endsWith(".json")) {
-          alert("Please drop a valid .json file.");
+          showToast("Please drop a valid .json file.");
           return;
         }
 
@@ -1184,7 +1559,7 @@
     function copyJSON() {
       updateOutput();
       navigator.clipboard.writeText(output.value);
-      alert('Copied nodes.json content to clipboard!');
+      showToast('Copied nodes.json content to clipboard!');
     }
 
     function clearAllNodes() {
@@ -1194,6 +1569,7 @@
         selectedIndex = -1;
         renderInspector();
         updateOutput();
+        updateCanvasEmptyState();
         redraw();
       }
     }
@@ -1206,7 +1582,7 @@
     function renderAssetRenamerGrid() {
       const grid = document.getElementById('assetGrid');
       if (nodes.length === 0) {
-        grid.innerHTML = `<div style="color:#666; font-size:13px; text-align:center; padding:40px;">No nodes loaded. Add nodes on Tab 1 or import a nodes.json file first.</div>`;
+        grid.innerHTML = `<div class="empty-box">No nodes loaded. Add nodes on Tab 1 or import a nodes.json file first.</div>`;
         return;
       }
 
@@ -1228,12 +1604,12 @@
                  ondragleave="handleDragLeave(event)"
                  ondrop="handleFileDrop(event, '${node.id}')">
               ${hasFile ? `<img src="${previewUrl}">` : ''}
-              <span>${hasFile ? `✓ Matched: ${hasFile.name}` : `Drag Raw 360 Photo Here`}</span>
+              <span>${hasFile ? `Matched: ${hasFile.name}` : `Drag Raw 360 Photo Here`}</span>
               <input type="file" id="file_input_${node.id}" accept="image/*" style="display:none" onchange="handleFileSelect(event, '${node.id}')">
             </div>
 
             ${hasFile ? `
-              <button class="danger" style="padding:6px 10px; height:38px; font-size:12px; margin-left:8px;" onclick="removeMappedFile('${node.id}', event)" title="Remove Photo">✕ Remove</button>
+              <button class="danger" style="padding:6px 10px; height:38px; font-size:12px; margin-left:8px;" onclick="removeMappedFile('${node.id}', event)" title="Remove Photo">Remove</button>
             ` : ''}
           </div>
         `;
@@ -1261,6 +1637,71 @@
         mappedFiles[nodeId] = e.target.files[0];
         renderAssetRenamerGrid();
       }
+    }
+
+    /* ===== Bulk photo assignment (select multiple in order) ===== */
+    function openBulkPhotoPicker() {
+      if (nodes.length === 0) {
+        showToast('No nodes loaded. Import or create nodes on Tab 1 first.');
+        return;
+      }
+      document.getElementById('bulkPhotoInput').click();
+    }
+
+    function handleBulkFileSelect(e) {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+      bulkPendingFiles = files;
+      renderBulkMappingPanel();
+      e.target.value = '';
+    }
+
+    function renderBulkMappingPanel() {
+      const panel = document.getElementById('bulkMappingPanel');
+      const list = document.getElementById('bulkMappingList');
+      const summary = document.getElementById('bulkMappingSummary');
+      if (!panel || !list || !summary) return;
+
+      const totalNodes = nodes.length;
+      const totalFiles = bulkPendingFiles.length;
+      const matched = Math.min(totalNodes, totalFiles);
+
+      summary.textContent = `${totalFiles} photo${totalFiles === 1 ? '' : 's'} selected → ${matched} of ${totalNodes} node${totalNodes === 1 ? '' : 's'} will be matched. ${totalFiles > totalNodes ? (totalFiles - totalNodes) + ' extra photo(s) ignored.' : ''}`;
+
+      list.innerHTML = nodes.map((node, i) => {
+        const file = bulkPendingFiles[i];
+        return `
+          <div class="bulk-mapping-row ${file ? '' : 'unmatched'}">
+            <span class="node-name">#${i + 1} · ${node.id}</span>
+            <span class="node-target">${getTargetFilename(node)}</span>
+            <span class="file-name">${file ? file.name : '(no photo — keep existing)'}</span>
+          </div>
+        `;
+      }).join('');
+
+      panel.style.display = 'flex';
+    }
+
+    function applyBulkPhotoMapping() {
+      if (bulkPendingFiles.length === 0) return;
+      let count = 0;
+      nodes.forEach((node, i) => {
+        const file = bulkPendingFiles[i];
+        if (file) {
+          mappedFiles[node.id] = file;
+          count++;
+        }
+      });
+      bulkPendingFiles = [];
+      document.getElementById('bulkMappingPanel').style.display = 'none';
+      renderAssetRenamerGrid();
+      showToast(`Matched ${count} photos to nodes in order.`);
+    }
+
+    function cancelBulkPhotoMapping() {
+      bulkPendingFiles = [];
+      const panel = document.getElementById('bulkMappingPanel');
+      if (panel) panel.style.display = 'none';
     }
 
     function removeMappedFile(nodeId, event) {
@@ -1319,27 +1760,27 @@
 
     async function syncDirectToFolder() {
       if (!window.showDirectoryPicker) {
-        alert("Direct Directory Sync is supported in Chrome, Edge, and Opera. For Safari/Firefox, use 'Download All as ZIP'.");
+        showToast("Direct Directory Sync is supported in Chrome, Edge, and Opera. For Safari/Firefox, use 'Download All as ZIP'.");
         return;
       }
 
       const fileKeys = Object.keys(mappedFiles);
       if (fileKeys.length === 0) {
-        alert("No 360 photos matched yet! Drag and drop raw images onto node rows first.");
+        showToast("No 360 photos matched yet! Drag and drop raw images onto node rows first.");
         return;
       }
 
       try {
         const dirHandle = await window.showDirectoryPicker();
         const btn = document.getElementById('btnSync');
-        const originalText = btn.innerText;
+        const originalText = btn.innerHTML;
         let count = 0;
 
         for (let i = 0; i < nodes.length; i++) {
           const node = nodes[i];
           const file = mappedFiles[node.id];
           if (file) {
-            btn.innerText = `⏳ Resizing ${count + 1}/${fileKeys.length}...`;
+            btn.textContent = `Resizing ${count + 1}/${fileKeys.length}...`;
             const processedBlob = await processAndCompressImage(file);
             const targetName = getTargetFilename(node);
             const fileHandle = await dirHandle.getFileHandle(targetName, { create: true });
@@ -1350,38 +1791,38 @@
           }
         }
 
-        btn.innerText = originalText;
-        alert(`Success! Saved and web-optimized ${count} 360 photos directly into your local computer folder.`);
+        btn.innerHTML = originalText;
+        showToast(`Success! Saved and web-optimized ${count} 360 photos directly into your local computer folder.`);
       } catch (err) {
         if (err.name !== 'AbortError') {
           console.error(err);
-          alert("Error syncing to local folder: " + err.message);
+          showToast("Error syncing to local folder: " + err.message);
         }
       }
     }
 
     async function exportAssetsZip() {
       if (typeof JSZip === 'undefined') {
-        alert("JSZip library loading. Ensure internet connectivity to load ZIP exporter.");
+        showToast("JSZip library loading. Ensure internet connectivity to load ZIP exporter.");
         return;
       }
 
       const fileKeys = Object.keys(mappedFiles);
       if (fileKeys.length === 0) {
-        alert("No 360 photos matched yet! Drag and drop raw images onto node rows first.");
+        showToast("No 360 photos matched yet! Drag and drop raw images onto node rows first.");
         return;
       }
 
       const zip = new JSZip();
       const btn = document.getElementById('btnZip');
-      const originalText = btn.innerText;
+      const originalText = btn.innerHTML;
       let count = 0;
 
       for (let i = 0; i < nodes.length; i++) {
         const node = nodes[i];
         const file = mappedFiles[node.id];
         if (file) {
-          btn.innerText = `⏳ Resizing ${count + 1}/${fileKeys.length}...`;
+          btn.textContent = `Resizing ${count + 1}/${fileKeys.length}...`;
           const processedBlob = await processAndCompressImage(file);
           const targetName = getTargetFilename(node);
           zip.file(targetName, processedBlob);
@@ -1389,14 +1830,385 @@
         }
       }
 
-      btn.innerText = "⏳ Building ZIP...";
+      btn.textContent = "Building ZIP...";
       const blob = await zip.generateAsync({ type: "blob" });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `${floorPrefixInput.value || 'floor'}_360_assets.zip`;
       a.click();
 
-      btn.innerText = originalText;
+      btn.innerHTML = originalText;
+    }
+
+    /* ===== Interactables Placer (Tab 3) ===== */
+    let poiItems = [];
+    let poiViewer = null;
+    let poiCurrentNodeId = null;
+    let poiEditingId = null;
+    let poiLastPlace = null;
+    let poiIsDirty = false;
+    let poiJustSaved = false;
+
+    function poiSetDirty(dirty) {
+      poiIsDirty = !!dirty;
+      const statusEl = document.getElementById('poiDirtyStatus');
+      const textEl = document.getElementById('poiDirtyText');
+      if (!statusEl || !textEl) return;
+      if (poiIsDirty) {
+        statusEl.classList.add('dirty');
+        textEl.textContent = 'Unsaved changes';
+      } else {
+        statusEl.classList.remove('dirty');
+        textEl.textContent = 'All changes saved';
+      }
+    }
+
+    function poiUpdateSteps() {
+      const s1 = document.getElementById('poiStep1');
+      const s2 = document.getElementById('poiStep2');
+      const s3 = document.getElementById('poiStep3');
+      const s4 = document.getElementById('poiStep4');
+      const s5 = document.getElementById('poiStep5');
+      if (!s1) return;
+      [s1, s2, s3, s4, s5].forEach(el => { el.classList.remove('active', 'done'); });
+
+      const hasNode = !!poiCurrentNodeId;
+      const hasViewer = !!poiViewer;
+      const hasClicked = !!(poiLastPlace || poiEditingId);
+      const hasForm = !!(
+        (document.getElementById('poiLabel').value || '').trim() ||
+        (document.getElementById('poiTitle').value || '').trim() ||
+        (document.getElementById('poiSteps').value || '').trim()
+      );
+
+      if (!hasNode) {
+        s1.classList.add('active');
+      } else if (!hasViewer) {
+        s1.classList.add('done');
+        s2.classList.add('active');
+      } else if (poiJustSaved) {
+        s1.classList.add('done');
+        s2.classList.add('done');
+        s3.classList.add('done');
+        s4.classList.add('done');
+        s5.classList.add('active');
+      } else if (!hasClicked) {
+        s1.classList.add('done');
+        s2.classList.add('done');
+        s3.classList.add('active');
+      } else if (!hasForm) {
+        s1.classList.add('done');
+        s2.classList.add('done');
+        s3.classList.add('done');
+        s4.classList.add('active');
+      } else {
+        s1.classList.add('done');
+        s2.classList.add('done');
+        s3.classList.add('done');
+        s4.classList.add('done');
+        s5.classList.add('active');
+      }
+    }
+
+    function poiIdsForNode(nodeId) {
+      return poiItems.filter(i => Array.isArray(i.nodeIds) && i.nodeIds.includes(nodeId)).map(i => i.id);
+    }
+
+    function poiNodeSelect() {
+      const select = document.getElementById('poiNodeSelect');
+      const prev = select.value || poiCurrentNodeId || '';
+      const options = ['<option value="">- Select node -</option>']
+        .concat(nodes.map(n => `<option value="${n.id}">${n.id}</option>`));
+      select.innerHTML = options.join('');
+      if (prev && nodes.some(n => n.id === prev)) {
+        select.value = prev;
+      }
+      poiRenderList();
+      poiUpdateSteps();
+    }
+
+    function poiDestroyViewer() {
+      if (poiViewer) {
+        try { poiViewer.destroy(); } catch (e) {}
+        poiViewer = null;
+      }
+      document.getElementById('panoHost').innerHTML = '';
+      const overlay = document.getElementById('panoEmptyOverlay');
+      if (overlay) overlay.classList.remove('hidden');
+      poiUpdateSteps();
+    }
+
+    function poiViewerInfo(text) {
+      document.getElementById('poiInfo').textContent = text;
+    }
+
+    function poiLoadPanorama(url) {
+      const select = document.getElementById('poiNodeSelect');
+      const nodeId = select.value;
+      if (!nodeId) { showToast('Pick a node first.'); return; }
+
+      const node = nodes.find(n => n.id === nodeId);
+      if (!node) return;
+      poiCurrentNodeId = nodeId;
+      poiDestroyViewer();
+
+      const src = url || node.panorama;
+      if (!src) {
+        showToast('Node has no panorama path: ' + nodeId);
+        return;
+      }
+
+      if (typeof window.pannellum === 'undefined') {
+        showToast('Pannellum did not load from the CDN. Check your network connection, then reload the page.');
+        return;
+      }
+
+      const overlay = document.getElementById('panoEmptyOverlay');
+      if (overlay) overlay.classList.add('hidden');
+
+      const host = document.getElementById('panoHost');
+      poiViewer = window.pannellum.viewer(host, {
+        default: { firstScene: nodeId, autoLoad: true, showControls: false, mouseZoom: true },
+        scenes: { [nodeId]: { type: 'equirectangular', panorama: src, autoLoad: true } },
+      });
+
+      poiLastPlace = null;
+      poiJustSaved = false;
+
+      host.addEventListener('mousemove', () => {
+        if (!poiViewer) return;
+        try {
+          const yaw = poiViewer.getYaw();
+          document.getElementById('poiHoverCoords').textContent = `yaw ${yaw.toFixed(2)}°`;
+        } catch (e) {}
+      });
+
+      host.addEventListener('click', (e) => {
+        if (!poiViewer) return;
+        try {
+          const coords = poiViewer.mouseEventToCoords(e);
+          if (!coords) return;
+          const yaw = coords[1];
+          let pitch = 0;
+          try { pitch = poiViewer.getPitch(); } catch (e) {}
+          poiLastPlace = { yaw: Math.round(yaw * 10) / 10, pitch: Math.round(pitch * 10) / 10 };
+          poiJustSaved = false;
+          poiViewerInfo(`Clicked at yaw ${poiLastPlace.yaw}° / pitch ${poiLastPlace.pitch}° — fill the form and click "Add/Update Interactable".`);
+          poiUpdateSteps();
+        } catch (e) {}
+      });
+
+      poiReloadMarkers();
+      poiRenderList();
+      poiViewerInfo('Pano loaded.');
+      poiUpdateSteps();
+    }
+
+    function poiReloadMarkers() {
+      if (!poiViewer || !poiCurrentNodeId) return;
+      const ids = poiIdsForNode(poiCurrentNodeId).map(id => `poi-placer-${id}`);
+      try { ids.forEach(id => poiViewer.removeHotSpot(id)); } catch (e) {}
+      if (!poiItems) return;
+      poiItems
+        .filter(item => item.nodeIds && item.nodeIds.includes(poiCurrentNodeId))
+        .forEach(item => {
+          try {
+            poiViewer.addHotSpot({
+              id: `poi-placer-${item.id}`,
+              pitch: item.pitch || 0,
+              yaw: item.yaw || 0,
+              cssClass: 'poi-placer-marker',
+              clickHandlerFunc: () => poiSelectItem(item.id),
+            });
+          } catch (e) {}
+        });
+    }
+
+    function poiNewId() {
+      let max = 0;
+      poiItems.forEach(item => {
+        const m = item.id.match(/poi_(\d+)/);
+        if (m) max = Math.max(max, parseInt(m[1], 10));
+      });
+      return 'poi_' + (max + 1);
+    }
+
+    function poiFillForm(item) {
+      const c = item.content || {};
+      document.getElementById('poiKindSelect').value = item.kind || 'equipment';
+      document.getElementById('poiLabel').value = item.label || '';
+      document.getElementById('poiTitle').value = c.title || '';
+      document.getElementById('poiSubtitle').value = c.subtitle || '';
+      document.getElementById('poiSteps').value = (c.steps || []).join('\n');
+      document.getElementById('poiNote').value = c.note || '';
+    }
+
+    function poiSelectItem(id) {
+      const item = poiItems.find(i => i.id === id);
+      if (!item) return;
+      if (Array.isArray(item.nodeIds) && item.nodeIds.length > 0 && item.nodeIds[0] !== poiCurrentNodeId) {
+        const targetNodeId = item.nodeIds[0];
+        const select = document.getElementById('poiNodeSelect');
+        if (select) select.value = targetNodeId;
+        poiCurrentNodeId = targetNodeId;
+        poiDestroyViewer();
+      }
+      poiEditingId = id;
+      poiLastPlace = { yaw: item.yaw || 0, pitch: item.pitch || 0 };
+      poiJustSaved = false;
+      poiFillForm(item);
+      poiViewerInfo(`Editing ${item.id} — click "Add/Update Interactable" to save.`);
+      poiRenderList();
+      poiUpdateSteps();
+    }
+
+    function poiSaveItem() {
+      const nodeId = poiCurrentNodeId;
+      if (!nodeId) { showToast('Pick a node first.'); return; }
+
+      const id = poiEditingId || poiNewId();
+      const kind = document.getElementById('poiKindSelect').value || 'equipment';
+      const label = document.getElementById('poiLabel').value.trim();
+      const title = document.getElementById('poiTitle').value.trim() || label;
+      const subtitle = document.getElementById('poiSubtitle').value.trim();
+      const steps = document.getElementById('poiSteps').value
+        .split('\n').map(s => s.trim()).filter(Boolean);
+      const note = document.getElementById('poiNote').value.trim();
+      const pos = poiLastPlace || { yaw: 0, pitch: 0 };
+
+      const existing = poiItems.find(i => i.id === id);
+      if (existing) {
+        existing.kind = kind;
+        existing.label = label;
+        existing.yaw = pos.yaw;
+        existing.pitch = pos.pitch;
+        existing.nodeIds = [nodeId];
+        existing.content = { title, subtitle, steps, note };
+      } else {
+        poiItems.push({
+          id, nodeIds: [nodeId], kind, label, yaw: pos.yaw, pitch: pos.pitch,
+          content: { title, subtitle, steps, note },
+        });
+      }
+
+      poiEditingId = id;
+      poiJustSaved = true;
+      poiSetDirty(true);
+      poiReloadMarkers();
+      poiRenderList();
+      poiViewerInfo(`Saved ${id} on ${nodeId} at yaw ${pos.yaw}° / pitch ${pos.pitch}°.`);
+      document.getElementById('poiSavedForNode').textContent = `Saved: ${id}`;
+      poiUpdateSteps();
+    }
+
+    function poiDeleteSelected() {
+      if (!poiEditingId) { showToast('Select an item in the list first.'); return; }
+      poiItems = poiItems.filter(i => i.id !== poiEditingId);
+      poiEditingId = null;
+      poiJustSaved = false;
+      poiSetDirty(true);
+      poiReloadMarkers();
+      poiRenderList();
+      poiUpdateSteps();
+    }
+
+    function poiRenderGlobalList() {
+      const globalEl = document.getElementById('poiGlobalList');
+      const countEl = document.getElementById('poiGlobalCount');
+      if (countEl) countEl.textContent = String(poiItems.length);
+      if (!globalEl) return;
+      if (poiItems.length === 0) {
+        globalEl.innerHTML = 'No interactive objects loaded or created yet.';
+        return;
+      }
+      globalEl.innerHTML = poiItems.map(item => {
+        const nodeLabel = Array.isArray(item.nodeIds) && item.nodeIds.length ? item.nodeIds.join(', ') : 'unassigned';
+        return `<div class="poi-list-row">` +
+          `<div style="display:flex;align-items:center;gap:8px;min-width:0;">` +
+            `<a href="#" onclick="poiSelectItem('${item.id}');return false;">${item.label || item.id}</a>` +
+            `<span class="poi-badge">${nodeLabel}</span>` +
+          `</div>` +
+          `<div style="display:flex;align-items:center;gap:8px;">` +
+            `<span style="color:var(--text-muted);font-size:11px;font-family:monospace;">yaw ${item.yaw}° / pitch ${item.pitch}°</span>` +
+            `<button class="secondary" style="padding:3px 8px;font-size:11px;" onclick="poiSelectItem('${item.id}')">Edit</button>` +
+          `</div>` +
+        `</div>`;
+      }).join('');
+    }
+
+    function poiRenderList() {
+      const el = document.getElementById('poiList');
+      const items = poiCurrentNodeId
+        ? poiItems.filter(i => Array.isArray(i.nodeIds) && i.nodeIds.includes(poiCurrentNodeId))
+        : [];
+      if (items.length === 0) {
+        el.innerHTML = 'No interactables on this node yet. Click the panorama to place one.';
+      } else {
+        el.innerHTML = items.map(item =>
+          `<div class="poi-list-row">` +
+            `<a href="#" onclick="poiSelectItem('${item.id}');return false;">${item.label || item.id}</a>` +
+            `<span style="color:var(--text-muted);font-size:11px;font-family:monospace;">yaw ${item.yaw}° / pitch ${item.pitch}°</span>` +
+          `</div>`).join('');
+      }
+      poiRenderGlobalList();
+    }
+
+    function poiExport() {
+      const data = { version: 1, items: poiItems };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'interactables.json';
+      a.click();
+      poiSetDirty(false);
+    }
+
+    function poiImportFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = evt => {
+        try {
+          const data = JSON.parse(evt.target.result);
+          const items = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : null);
+          if (!items) throw new Error('no items');
+          poiItems = items.filter(i => i && i.id);
+          poiSetDirty(false);
+          poiNodeSelect();
+          if (poiCurrentNodeId) poiReloadMarkers();
+          poiRenderList();
+          showToast(`Imported ${poiItems.length} interactables.`);
+        } catch (err) {
+          showToast('Invalid interactables.json file.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function poiImport() {
+      document.getElementById('poiImportInput').click();
+    }
+
+    function poiChoosePanoramaFile() {
+      document.getElementById('poiPanoramaInput').click();
+    }
+
+    function poiHandlePanoramaFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      poiLoadPanorama(URL.createObjectURL(file));
+      e.target.value = '';
+    }
+
+    function poiSelectNode(nodeId) {
+      const select = document.getElementById('poiNodeSelect');
+      select.value = nodeId || '';
+      poiCurrentNodeId = nodeId || null;
+      poiJustSaved = false;
+      poiDestroyViewer();
+      poiRenderList();
+      poiUpdateSteps();
     }
 
     init();
