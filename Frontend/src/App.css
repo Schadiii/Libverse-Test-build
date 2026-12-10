@@ -25,6 +25,27 @@
   --lv-accent-tint: rgba(14, 111, 142, 0.1);
   --lv-shadow: 0 18px 44px rgba(78, 24, 34, 0.24);
 
+  /* Map canvas language (roadmap §3A P1). Scoped to the map only — the brand
+     maroon/cream tokens above stay in charge everywhere else. The floor-plan
+     art is a near-white sheet (~74% of its pixels sit at #f0f0f0 or lighter)
+     with drawn furniture on top, so the ground is matched to that sheet; the
+     soft green/cyan are defined for markers and section areas (P3/P7) rather
+     than painted over the plan, which would be invented data.
+     Contrast on the ground: ink 11.8:1, muted 5.6:1, pin 5.2:1, route 5.8:1. */
+  --lv-map-ground: #f6f4ef; /* warm off-white street ground */
+  --lv-map-ground-deep: #efece4; /* reserved: card edge / preview body */
+  --lv-map-chip: rgba(255, 252, 246, 0.97); /* floating label + control chip */
+  --lv-map-building: #dedcd5; /* reserved: pale grey building fill */
+  --lv-map-hairline: rgba(120, 110, 95, 0.1); /* canvas grid */
+  --lv-map-line: #cfc9bd; /* warm hairline border */
+  --lv-map-ink: #29323d;
+  --lv-map-muted: #5a626a;
+  --lv-map-water: #cfe3e3; /* reserved: soft cyan water/section accent */
+  --lv-map-park: #dbe8d5; /* reserved: soft green park/section accent */
+  --lv-map-pin: #0e6f8e; /* teal pin, 5.2:1 on the ground */
+  --lv-map-shadow: 0 12px 32px rgba(74, 68, 58, 0.18);
+  --lv-map-scrim: rgba(38, 34, 28, 0.6); /* fullscreen dimmer */
+
   /* Arcade Night adaptation — type / spacing / shape / motion only.
      Colours stay on the Libverse maroon + cream palette above. */
   --lv-font-display: "Silkscreen", ui-monospace, "Courier New", monospace;
@@ -471,6 +492,17 @@ select:focus-visible {
   backdrop-filter: blur(20px);
 }
 
+/* P4a: the drag-grip is only drawn where the panel is a bottom sheet
+   (<=640px); on the column it would be a stray line. Decorative, aria-hidden. */
+.libverse-sheet-grip {
+  display: none;
+  width: 44px;
+  height: 4px;
+  margin: 0 auto 12px;
+  border-radius: 999px;
+  background: var(--lv-line-strong);
+}
+
 .libverse-panel-header {
   display: flex;
   align-items: flex-start;
@@ -624,10 +656,10 @@ select:focus-visible {
   width: 330px;
   height: 245px;
   overflow: hidden;
-  border: 1px solid var(--lv-line);
+  border: 1px solid var(--lv-map-line);
   border-radius: var(--radius-lg);
-  background: var(--lv-surface);
-  box-shadow: var(--lv-shadow);
+  background: var(--lv-map-ground);
+  box-shadow: var(--lv-map-shadow);
 }
 
 .libverse-map-card-header {
@@ -645,9 +677,9 @@ select:focus-visible {
 .libverse-map-title {
   padding: 8px 10px;
   border-radius: var(--radius-md);
-  background: var(--lv-panel);
-  color: var(--lv-text);
-  box-shadow: 0 5px 18px rgba(78, 24, 34, 0.16);
+  background: var(--lv-map-chip);
+  color: var(--lv-map-ink);
+  box-shadow: 0 4px 14px rgba(74, 68, 58, 0.14);
 }
 
 .libverse-map-title strong {
@@ -657,7 +689,7 @@ select:focus-visible {
 
 .libverse-map-title span {
   font-size: 12px;
-  color: var(--lv-muted);
+  color: var(--lv-map-muted);
 }
 
 .libverse-map-expand {
@@ -667,8 +699,8 @@ select:focus-visible {
   place-items: center;
   border: 0;
   border-radius: var(--radius-md);
-  background: var(--lv-panel);
-  color: var(--lv-text);
+  background: var(--lv-map-chip);
+  color: var(--lv-map-ink);
   cursor: pointer;
   pointer-events: auto;
 }
@@ -706,55 +738,149 @@ select:focus-visible {
 
 .libverse-map-route polyline {
   fill: none;
+  /* P2: one confident stroke. No drop-shadow or glow stack - the red has to
+     read on its own against the plan sheet (5.6:1 measured, WCAG AA). */
   stroke: var(--lv-route);
-  stroke-width: 1.25;
+  stroke-width: 1.5;
+  /* Keeps the line a true 1.5px at every zoom and container size. It also
+     moves dash units into screen pixels, so the self-draw length is measured
+     in JS (LibverseFloorMap) and applied inline - pathLength={1} cannot
+     normalise a dash pattern under a non-scaling stroke. */
   vector-effect: non-scaling-stroke;
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
-  /* pathLength={1} on the polyline normalises the draw to 0..1. */
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1.01;
-  animation: libverse-route-draw 1.2s ease-out forwards;
+}
+
+/* P3 + panel #5 place markers - the Stairs / PWD / Door icons the legend already
+   names, drawn where they actually are. Icons only: node titles in Backend\data
+   are still placeholders ("F1 Node 7 (standard)"), so a text chip on the plan
+   would print that. Since panel #5 asks for the preview on the map rather than
+   in the list, each marker is now a real button: hover, focus or tap opens a
+   small popover with name, floor and zone, plus "Start from here". Green/cyan
+   are the P1 tokens reserved for markers (App.css:43-44). Only typed places
+   render - a floor otherwise has 60-130 anonymous "standard" nodes, which would
+   be noise, not wayfinding. */
+.libverse-node-anchor {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 3;
 }
 
 .libverse-node-marker {
   position: absolute;
+  left: 0;
+  top: 0;
   transform: translate(-50%, -50%);
-  width: 9px;
-  height: 9px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: var(--lv-muted);
-  box-shadow: 0 1px 4px rgba(78, 24, 34, 0.3);
-  cursor: pointer;
-  z-index: 2;
-}
-
-.libverse-node-marker:hover {
-  transform: translate(-50%, -50%) scale(1.5);
-}
-
-.libverse-node-marker.selected {
+  display: grid;
+  place-items: center;
   width: 18px;
   height: 18px;
-  background: var(--lv-accent);
-  box-shadow: 0 0 0 5px var(--lv-accent-tint);
+  padding: 0;
+  border: 2px solid var(--lv-map-ground);
+  border-radius: 50%;
+  background: var(--lv-map-building);
+  color: var(--lv-map-ink);
+  box-shadow: 0 1px 3px rgba(74, 68, 58, 0.22);
+  cursor: pointer;
+  pointer-events: auto;
 }
 
-.libverse-node-marker.portal {
-  background: var(--lv-accent-2);
+.libverse-node-marker:focus-visible {
+  outline: 2px solid var(--lv-map-pin);
+  outline-offset: 2px;
+}
+
+/* The preview strip sits just above the legend, inside the card. Fixed geometry
+   at every size: a bubble at the marker had to guess the wrapped text height and
+   got clipped by the card's overflow on phone widths. */
+.libverse-map-place-preview {
+  position: absolute;
+  z-index: 7;
+  left: 10px;
+  right: 10px;
+  bottom: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--lv-map-line);
+  border-radius: var(--radius-md);
+  background: var(--lv-map-chip);
+  box-shadow: var(--lv-map-shadow);
+  /* Display only. On a 390px card the strip sits over the lower markers; if it
+     captured pointers it would make them unhoverable, so only its button
+     intercepts and everything else passes through to the map. */
+  pointer-events: none;
+}
+
+/* Fullscreen has a taller, higher legend (18px inset), so the strip lifts. */
+.libverse-map-canvas-fullscreen .libverse-map-place-preview {
+  left: 18px;
+  right: 18px;
+  bottom: 50px;
+}
+
+.libverse-map-place-preview strong {
+  display: block;
+  color: var(--lv-map-ink);
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.libverse-map-place-preview span {
+  display: block;
+  color: var(--lv-map-muted);
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.libverse-node-preview-start {
+  margin-top: 3px;
+  min-height: 26px;
+  padding: 0 8px;
+  pointer-events: auto;
+  border: 1px solid var(--lv-map-line);
+  border-radius: var(--radius-sm);
+  background: var(--lv-map-ground);
+  color: var(--lv-map-ink);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.libverse-node-preview-start:hover {
+  background: var(--lv-map-ground-deep);
+}
+
+.libverse-node-preview-start:focus-visible {
+  outline: 2px solid var(--lv-map-pin);
+  outline-offset: 1px;
+}
+
+.libverse-node-marker--stair {
+  background: var(--lv-map-water);
+}
+
+.libverse-node-marker--pwd {
+  background: var(--lv-map-park);
 }
 
 .libverse-you-are-here {
   position: absolute;
   z-index: 5;
+  /* Decorative: it sits on top of the current node's marker and would otherwise
+     swallow that marker's hover, making the place you're standing in the only
+     one you cannot preview. */
+  pointer-events: none;
   transform: translate(-50%, -50%) rotate(var(--lv-view-yaw, 0deg));
   width: 24px;
   height: 24px;
   border: 3px solid #fff;
   border-radius: 50%;
-  background: var(--lv-accent);
+  background: var(--lv-map-pin);
 }
 
 .libverse-you-are-here::after {
@@ -784,8 +910,8 @@ select:focus-visible {
 .libverse-map-legend span {
   padding: 5px 7px;
   border-radius: var(--radius-md);
-  background: var(--lv-panel);
-  color: var(--lv-text);
+  background: var(--lv-map-chip);
+  color: var(--lv-map-ink);
   font-size: 8px;
 }
 
@@ -815,10 +941,10 @@ select:focus-visible {
   top: 52px;
   width: 100px;
   padding: 6px;
-  border: 1px solid var(--lv-line);
+  border: 1px solid var(--lv-map-line);
   border-radius: var(--radius-md);
-  background: var(--lv-panel);
-  box-shadow: 0 8px 22px rgba(78, 24, 34, 0.22);
+  background: var(--lv-map-chip);
+  box-shadow: var(--lv-map-shadow);
   pointer-events: none;
 }
 
@@ -827,14 +953,14 @@ select:focus-visible {
   align-items: baseline;
   gap: 4px;
   margin-bottom: 4px;
-  color: var(--lv-muted);
+  color: var(--lv-map-muted);
   font-size: 8px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .libverse-floor-preview-head strong {
-  color: var(--lv-text);
+  color: var(--lv-map-ink);
   font-size: 10px;
   letter-spacing: 0;
 }
@@ -843,7 +969,7 @@ select:focus-visible {
   position: relative;
   overflow: hidden;
   border-radius: 3px;
-  background: var(--lv-surface);
+  background: var(--lv-map-ground);
 }
 
 .libverse-floor-preview-map img {
@@ -859,13 +985,28 @@ select:focus-visible {
   transform: translate(-50%, -50%);
   border: 2px solid #fff;
   border-radius: 50%;
-  background: var(--lv-accent);
-  box-shadow: 0 0 0 3px rgba(232, 211, 74, 0.35);
+  background: var(--lv-map-pin);
+  box-shadow: 0 0 0 3px rgba(14, 111, 142, 0.22);
 }
 
 .libverse-map-canvas-fullscreen .libverse-floor-preview {
   right: 18px;
   top: 18px;
+}
+
+/* P6 motion, viewer half: the caption appears over the panorama instead of
+   popping. The camera is untouched - Pannellum positions scenes and hotspots
+   itself and stacking a transition on that would move it twice. Keyframes carry
+   the centring translate, so the animation never shifts the pill sideways. */
+@keyframes libverse-cue-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
 }
 
 /* Text cue shown while the visitor stands on the stair node. */
@@ -875,6 +1016,7 @@ select:focus-visible {
   left: 50%;
   top: 32%;
   transform: translateX(-50%);
+  animation: libverse-cue-in 220ms cubic-bezier(0.33, 0, 0.2, 1) both;
   padding: 8px 14px;
   border: 1px solid var(--lv-line-strong);
   border-radius: var(--radius-md);
@@ -887,12 +1029,6 @@ select:focus-visible {
   pointer-events: none;
 }
 
-@keyframes libverse-route-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
 .libverse-map-fullscreen {
   position: fixed;
   z-index: var(--lv-z-modal-top);
@@ -901,7 +1037,7 @@ select:focus-visible {
   align-items: center;
   justify-content: center;
   padding: 28px;
-  background: rgba(78, 24, 34, 0.72);
+  background: var(--lv-map-scrim);
   backdrop-filter: blur(8px);
 }
 
@@ -910,10 +1046,10 @@ select:focus-visible {
   width: min(1200px, 96vw);
   height: min(820px, 92vh);
   overflow: hidden;
-  border: 1px solid var(--lv-line);
+  border: 1px solid var(--lv-map-line);
   border-radius: var(--radius-xl);
-  background: var(--lv-surface);
-  box-shadow: var(--lv-shadow);
+  background: var(--lv-map-ground);
+  box-shadow: var(--lv-map-shadow);
 }
 
 .libverse-map-fullscreen-header {
@@ -931,8 +1067,8 @@ select:focus-visible {
 .libverse-map-fullscreen-title {
   padding: 11px 14px;
   border-radius: var(--radius-md);
-  background: var(--lv-panel);
-  color: var(--lv-text);
+  background: var(--lv-map-chip);
+  color: var(--lv-map-ink);
 }
 
 .libverse-map-fullscreen-title strong {
@@ -940,7 +1076,7 @@ select:focus-visible {
 }
 
 .libverse-map-fullscreen-title span {
-  color: var(--lv-muted);
+  color: var(--lv-map-muted);
   font-size: 11px;
 }
 
@@ -949,19 +1085,22 @@ select:focus-visible {
   height: 42px;
   border: 0;
   border-radius: var(--radius-md);
-  background: var(--lv-panel);
-  color: var(--lv-text);
+  background: var(--lv-map-chip);
+  color: var(--lv-map-ink);
   cursor: pointer;
   pointer-events: auto;
 }
 
-.libverse-destination-sheet {
+/* P5 preview card. Sits directly above the map card and matches its width, so
+   the place and the route to it read as one column. bottom = map card inset 18
+   + card height 245 + 10px gap. Art is the destination's own panorama. */
+.libverse-preview-card {
   position: absolute;
   z-index: var(--lv-z-sheet);
-  left: 18px;
-  bottom: 18px;
-  width: min(380px, calc(100vw - 36px));
-  padding: 18px;
+  right: 18px;
+  bottom: 273px;
+  width: 330px;
+  overflow: hidden;
   border: 1px solid var(--lv-line);
   border-radius: var(--radius-lg);
   background: var(--lv-panel);
@@ -969,15 +1108,115 @@ select:focus-visible {
   backdrop-filter: blur(18px);
 }
 
-.libverse-destination-sheet h3 {
-  margin: 0;
-  font-size: 18px;
+/* Kiosk swaps the map card to 400x300, so the preview matches its width and
+   clears its top edge (18 + 300 + 10). Desktop only: below 901px the map card is
+   full-width and the tablet rules take over, and a 400px card would not fit a
+   390px phone. */
+@media (min-width: 901px) {
+  .libverse-kiosk .libverse-preview-card {
+    width: 400px;
+    bottom: 328px;
+  }
 }
 
-.libverse-destination-sheet p {
-  margin: 4px 0 0;
+.libverse-preview-art {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--lv-map-ground-deep);
+}
+
+.libverse-preview-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.libverse-preview-art-fallback {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--lv-muted);
+}
+
+/* The title rides on the art, so it needs its own dark base: a panorama can be
+   white anywhere. The fade has to finish ABOVE the text, not through it — a
+   gradient that is still partly transparent at the title line measured 3.07:1
+   on the brightest panorama (f1_node_030). Fully opaque from the first text row
+   down, white on it measures ~17:1 even against near-white art. */
+.libverse-preview-heading {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 26px 12px 9px;
+  background: linear-gradient(
+    transparent,
+    rgba(20, 18, 16, 0.94) 26px,
+    rgba(20, 18, 16, 0.94)
+  );
+  color: #fff;
+  pointer-events: none;
+}
+
+.libverse-preview-heading h3 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.libverse-preview-heading p {
+  margin: 2px 0 0;
+  font-size: 10px;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.libverse-preview-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 6px;
+}
+
+.libverse-preview-action {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: var(--radius-md);
+  background: rgba(20, 18, 16, 0.58);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+
+.libverse-preview-action:hover {
+  background: rgba(20, 18, 16, 0.78);
+}
+
+.libverse-preview-action:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.libverse-preview-body {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px 12px;
+}
+
+.libverse-preview-facts {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: var(--lv-muted);
   font-size: 11px;
+}
+
+.libverse-preview-card .libverse-primary {
+  min-height: 40px;
 }
 
 .libverse-route-summary {
@@ -1178,11 +1417,13 @@ select:focus-visible {
   top: 14px;
 }
 
-.libverse-kiosk .libverse-destination-sheet {
-  width: 430px;
-}
-
 @media (max-width: 900px) {
+  :root {
+    /* Shipped floor maps are all 5669x3307; the card itself takes its aspect
+       from the loaded image, and these stacked controls follow that height. */
+    --lv-map-tablet-h: calc((100vw - 20px) * 3307 / 5669);
+  }
+
   .libverse-brand {
     display: none;
   }
@@ -1198,7 +1439,10 @@ select:focus-visible {
     right: 10px;
     bottom: 10px;
     width: auto;
-    height: 210px;
+    /* Follow the plan's real aspect ratio (set inline from the loaded image)
+       instead of cutting off the lower floors on wide tablet viewports. */
+    height: auto;
+    min-height: 210px;
   }
 
   .libverse-kiosk .libverse-map-card {
@@ -1212,11 +1456,11 @@ select:focus-visible {
 
   .libverse-kiosk-toggle {
     left: 10px;
-    bottom: 232px;
+    bottom: calc(var(--lv-map-tablet-h) + 22px);
   }
 
   .libverse-kiosk .libverse-kiosk-toggle {
-    bottom: 322px;
+    bottom: calc(var(--lv-map-tablet-h) + 112px);
   }
 
   .libverse-has-destination .libverse-kiosk-toggle {
@@ -1228,12 +1472,22 @@ select:focus-visible {
     top: 100px;
   }
 
-  .libverse-destination-sheet {
-    bottom: 230px;
+  /* The map card is full-width here, so the preview card matches it and stacks
+     above using the same measured plan height. A 16:9 band on an 800px-wide card
+     is 449px tall and would swallow the screen, so the art is capped. */
+  .libverse-preview-card {
+    left: 10px;
+    right: 10px;
+    width: auto;
+    bottom: calc(var(--lv-map-tablet-h) + 20px);
   }
 
-  .libverse-kiosk .libverse-destination-sheet {
-    bottom: 320px;
+  .libverse-preview-art {
+    max-height: 200px;
+  }
+
+  .libverse-kiosk .libverse-preview-card {
+    bottom: calc(var(--lv-map-tablet-h) + 110px);
   }
 
   .libverse-viewer-hint {
@@ -1267,34 +1521,63 @@ select:focus-visible {
     display: none;
   }
 
+  /* P4a: on a phone the directory is a bottom sheet, not a full-screen
+     takeover - the panorama stays visible above it and the controls land under
+     the thumb. Wide, short viewports (tablet, kiosk) keep the right column:
+     a narrow column costs little when the panorama is wide, and a bottom strip
+     would throw away exactly the dimension they have most of. */
   .libverse-directory-panel {
-    top: 72px;
+    top: auto;
     left: 10px;
     right: 10px;
-    width: auto;
     bottom: 10px;
+    width: auto;
+    max-height: min(62vh, 520px);
+    padding: 16px 14px 18px;
+    border-radius: var(--radius-lg);
+    background: var(--lv-panel);
+    box-shadow: var(--lv-shadow);
+    /* Unprefixed only: the minifier collapses a paired -webkit- twin to just
+       the prefixed property, which leaves the standard one missing. The base
+       rule already carries the -webkit fallback at 20px. */
+    backdrop-filter: blur(22px) saturate(150%);
   }
 
-  .libverse-destination-sheet {
+  .libverse-sheet-grip {
+    display: block;
+  }
+
+  /* Header tightened so a sheet capped at 62vh leaves room for results. */
+  .libverse-panel-header {
+    margin-bottom: 12px;
+  }
+
+  .libverse-panel-header h2 {
+    font-size: 18px;
+  }
+
+
+  /* A phone has no room to stack the card above its 216px map and keep any
+     panorama: measured, the card would land 358..608, the map 618..834 and the
+     kiosk toggle 554..608 — an overlap. On phones the preview floats instead,
+     and it starts BELOW the viewer toolbar (76..265) rather than beside it: the
+     toolbar must stay unobstructed, and hiding its controls to make room would
+     take options away from the visitor. The toggle needed no new offset, so the
+     old has-destination rules went with the sheet they were built for. */
+  .libverse-preview-card,
+  .libverse-kiosk .libverse-preview-card {
+    top: 273px;
+    bottom: auto;
     left: 10px;
     right: 10px;
-    bottom: 286px;
     width: auto;
   }
 
-  .libverse-kiosk .libverse-destination-sheet {
-    bottom: 376px;
-    width: auto;
-  }
-
-  .libverse-has-destination .libverse-kiosk-toggle {
-    bottom: 232px;
-    top: auto;
-  }
-
-  .libverse-kiosk.libverse-has-destination .libverse-kiosk-toggle {
-    bottom: 322px;
-    top: auto;
+  /* Kiosk keeps its 300px map card even at phone width, so the free band runs
+     273..534 and a full-height card would sit on the map. A shorter art band
+     fits it: 120 + body ~89 = 209. */
+  .libverse-kiosk .libverse-preview-art {
+    max-height: 120px;
   }
 
   .libverse-map-fullscreen {
@@ -1449,9 +1732,9 @@ select:focus-visible {
   align-items: center;
   justify-content: center;
   background:
-    linear-gradient(rgba(41, 50, 61, 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(41, 50, 61, 0.08) 1px, transparent 1px),
-    var(--lv-surface);
+    linear-gradient(var(--lv-map-hairline) 1px, transparent 1px),
+    linear-gradient(90deg, var(--lv-map-hairline) 1px, transparent 1px),
+    var(--lv-map-ground);
   background-size: 20px 20px;
   touch-action: none;
 }
@@ -1503,11 +1786,11 @@ select:focus-visible {
   height: 42px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--lv-line);
+  border: 1px solid var(--lv-map-line);
   border-radius: var(--radius-md);
-  background: var(--lv-panel);
-  color: var(--lv-text);
-  box-shadow: 0 8px 22px rgba(78, 24, 34, 0.18);
+  background: var(--lv-map-chip);
+  color: var(--lv-map-ink);
+  box-shadow: var(--lv-map-shadow);
   cursor: pointer;
 }
 
@@ -1995,6 +2278,113 @@ code, kbd, samp, pre {
   -webkit-backdrop-filter: blur(6px);
 }
 
+/* Map canvas language (P1): the map frame keeps the warm hairline instead of
+   the shared dialog maroon edge set just above. */
+.libverse-map-fullscreen .libverse-map-fullscreen-inner {
+  border-color: var(--lv-map-line);
+  box-shadow: var(--lv-map-shadow);
+}
+
+/* P6 motion language — map half. Beats taken from
+   `libverse-feel-reference-from-video-2026.md:22-33`: cross-fade rather than cut,
+   sheets/cards rise with a soft shadow, no bounce, no overshoot, and everything
+   here is switched off in the reduced-motion block below. */
+
+/* Beat 2/5 - scale changes are continuous, never a cut. The plan image is keyed
+   by its src in LibverseFloorMap, so a floor change remounts it and fades the
+   new sheet in over the panel ground instead of snapping. */
+@keyframes libverse-plan-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.libverse-map-content img {
+  animation: libverse-plan-in 180ms ease-out both;
+}
+
+/* Beat 4/8 - sheets and cards slide upward rather than appearing. Ends at
+   `transform: none` so no containing block is left behind on the card. */
+@keyframes libverse-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.libverse-preview-card {
+  animation: libverse-card-in 220ms cubic-bezier(0.33, 0, 0.2, 1) both;
+}
+
+/* Beat 4 - the fullscreen map enters as a dimmed surface. Opacity only on the
+   frame: a transform here would be read by the route's getScreenCTM sampling and
+   hand the self-draw the wrong length while the animation is running. */
+@keyframes libverse-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.libverse-map-fullscreen {
+  animation: libverse-fade-in 200ms ease-out both;
+}
+
+.libverse-map-fullscreen-inner {
+  animation: libverse-fade-in 240ms ease-out both;
+}
+
+/* P4a: the 40px tinted icon box makes every category chip ~113px tall, which on
+   a phone sheet or a landscape phone buries the results below two screens of
+   chips. Compact chips apply to narrow OR short viewports only — the kiosk
+   (1920x1080) keeps the full-size chips. Declared last so it wins over the base
+   grid without !important. */
+@media (max-width: 640px), (max-height: 480px) {
+  .libverse-category-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .libverse-category {
+    min-height: 0;
+    padding: 8px 6px;
+    text-align: center;
+  }
+
+  .libverse-directory-category-icon {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    margin: 0 auto;
+  }
+
+  .libverse-directory-category-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .libverse-category strong {
+    margin-top: 4px;
+    font-size: 10.5px;
+    line-height: 1.2;
+  }
+
+  .libverse-category span {
+    font-size: 9px;
+    line-height: 1.2;
+  }
+}
+
 /* Scroll-reveal utility. Inert until a .reveal / .reveal.is-in hook exists. */
 .reveal {
   opacity: 0;
@@ -2031,10 +2421,30 @@ code, kbd, samp, pre {
     filter: none !important;
   }
 
-  /* Show the route instantly instead of drawing it. */
+  /* Show the route instantly instead of drawing it. The draw itself is
+     JS-driven; this keeps the first paint whole for reduced-motion users. */
   .libverse-map-route polyline {
+    stroke-dasharray: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+
+  /* P6 map beats have no animated form here: the plan, the preview card and the
+     fullscreen frame are simply present (the global rule above already removes
+     the animation; this keeps their end state explicit). */
+  .libverse-map-content img,
+  .libverse-preview-card,
+  .libverse-map-fullscreen,
+  .libverse-map-fullscreen-inner {
     animation: none !important;
-    stroke-dashoffset: 0;
+    opacity: 1;
+    transform: none;
+  }
+
+  /* The cue keeps its centring transform — this one must NOT be reset to none. */
+  .libverse-route-cue {
+    animation: none !important;
+    opacity: 1;
+    transform: translateX(-50%);
   }
 
   .libverse-app .pnlm-hotspot-base.libverse-direction-route::after {

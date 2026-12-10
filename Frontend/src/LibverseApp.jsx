@@ -68,24 +68,41 @@ function floorLabel(floorId) {
 
 export default function LibverseApp() {
   const {
+    active,
     payload,
     open: openOverlay,
     toggle: toggleOverlay,
     close: closeOverlay,
     closeAll: closeAllOverlays,
+    dismiss: dismissOverlay,
+    lastDestination,
     isOpen,
   } = useLibverseOverlay();
 
   const [search, setSearch] = useState("");
   const [kioskMode, setKioskMode] = useState(false);
   const [showNodeNames, setShowNodeNames] = useState(false);
+  const [dismissedPreviewId, setDismissedPreviewId] = useState(null);
 
   // One panel at a time: these are reads from the overlay registry, not state.
   const directoryOpen = isOpen("directory");
   const floorOpen = isOpen("floor");
   const mapOpen = isOpen("map");
   const settingsOpen = isOpen("settings");
-  const selectedDestination = isOpen("destination") ? payload : null;
+  // The route target and the sheet that names it are two things: the map can
+  // open over the sheet, and the way there has to stay drawn. The sheet steps
+  // aside for any other overlay and only returns when none is open, so nothing
+  // stacks; the destination is forgotten only when the sheet is dismissed.
+  const selectedDestination = isOpen("destination") ? payload : lastDestination;
+  // "Done" on the preview card hides it but keeps the route: that needs a memory
+  // of which destination was dismissed, otherwise `active === null` below would
+  // put the card straight back.
+  const previewDismissed =
+    dismissedPreviewId !== null && dismissedPreviewId === selectedDestination?.id;
+  const destinationSheetOpen =
+    Boolean(selectedDestination) &&
+    !previewDismissed &&
+    (active?.id === "destination" || active === null);
   const activeInteractable = isOpen("poi") ? payload : null;
 
   const yawRef = useRef(0);
@@ -166,8 +183,28 @@ export default function LibverseApp() {
 
   const selectSearchResult = (node) => {
     // Opening the sheet closes the directory by itself (one overlay at a time).
+    setDismissedPreviewId(null);
     openOverlay("destination", node);
     setSearch("");
+  };
+
+  // "Start from here" on a place marker: the visitor says where they actually
+  // are, and every route recomputes from there. Same handler the tour uses, so
+  // the you-are-here dot, map position and route all move together.
+  const setStartNode = (node) => {
+    if (!node) return;
+    handleNodeTransition(node.id, node.floor || currentFloor);
+  };
+
+  // "Show on the map" from the preview card. The destination is remembered, so
+  // the route survives the map taking the overlay slot.
+  const expandPreview = () => openOverlay("map");
+
+  // "Done": hide the card, keep the route. The id is remembered so the card does
+  // not reappear just because no overlay is open any more.
+  const finishPreview = () => {
+    setDismissedPreviewId(selectedDestination?.id ?? null);
+    dismissOverlay("destination");
   };
 
   const changeFloor = (floorId) => {
@@ -192,6 +229,7 @@ export default function LibverseApp() {
 
     deepLinkRestoredRef.current = true;
     const node = allNodes.find((item) => item.id === deepLinkTo);
+    // No dismissal to clear: this runs once, before anything can be dismissed.
     if (node) openOverlay("destination", node);
   }, [allNodes, deepLinkTo, openOverlay]);
 
@@ -303,6 +341,8 @@ export default function LibverseApp() {
         floorMapUrl={floorMapUrl}
         onExpand={() => openOverlay("map")}
         expanded={mapOpen}
+        kioskMode={kioskMode}
+        onSetStart={setStartNode}
       />
 
       {mapOpen && (
@@ -334,12 +374,14 @@ export default function LibverseApp() {
               routeTransition={routeTransition}
               floorMapUrl={floorMapUrl}
               onExpand={() => closeOverlay("map")}
+              kioskMode={kioskMode}
+              onSetStart={setStartNode}
             />
           </LibverseDialog>
         </div>
       )}
 
-      {selectedDestination && (
+      {destinationSheetOpen && (
         <LibverseDestinationPanel
           destination={selectedDestination}
           currentNode={currentNode}
@@ -347,7 +389,10 @@ export default function LibverseApp() {
           routeDistance={routeDistance}
           routeNodeCount={routeNodeCount}
           route={route}
+          apiBaseUrl={API_BASE_URL}
           onNavigate={() => navigateToNode(selectedDestination)}
+          onExpand={expandPreview}
+          onDone={finishPreview}
           onClose={() => closeOverlay("destination")}
         />
       )}

@@ -10,6 +10,10 @@ export default function LibverseDialog({
   as: Tag = "div",
   autoFocus = true,
   returnFocus = true,
+  // True for scrimmed modals (POI, fullscreen map). A floating panel that leaves
+  // the page usable behind it - the destination preview card - is not modal and
+  // must not tell assistive tech to treat everything else as inert.
+  modal = true,
   children,
   ...rest
 }) {
@@ -43,7 +47,7 @@ export default function LibverseDialog({
       ref={dialogRef}
       className={className}
       role="dialog"
-      aria-modal="true"
+      aria-modal={modal ? "true" : undefined}
       aria-label={label}
       tabIndex={-1}
       {...rest}

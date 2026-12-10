@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, Expand, MapPin, Accessibility, DoorOpen, ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
+import { humanNodeName, zoneLabelFor } from "../utils/LibverseNodeLabels.js";
 
 function StairsIcon({ size = 24, ...props }) {
   return (
@@ -110,15 +111,35 @@ export default function LibverseFloorMap({
   onExpand,
   fullscreen = false,
   expanded = false,
+  kioskMode = false,
+  onSetStart = null,
 }) {
   const [imageSize, setImageSize] = useState(null);
   const [mapTransform, setMapTransform] = useState({ x: 0, y: 0, scale: 1 });
+  // Which place marker is showing its preview. Click/focus/hover opens it; an
+  // outside press, blur, Escape or choosing it again closes it.
+  const [previewId, setPreviewId] = useState(null);
   const dragRef = useRef(null);
   const viewportRef = useRef(null);
+  const mapImageRef = useRef(null);
 
+  // Pan/zoom reset per floor. `imageSize` is deliberately NOT cleared: every
+  // shipped map is the same 5669x3307, and nulling it dropped the map to
+  // node-extent bounds until the new image loaded, which snapped the dot and
+  // markers across the card mid-fade (measured: dot at 100% instead of 74%).
+  // onLoad still corrects the size if a future floor ever differs.
   useEffect(() => {
-    setImageSize(null);
     setMapTransform({ x: 0, y: 0, scale: 1 });
+  }, [floorMapUrl]);
+
+  // A cached image can finish loading before React attaches onLoad, and then
+  // onLoad never fires. Without this the map falls back to node-derived bounds
+  // and every pin, dot and route position shifts by ~23% of the card.
+  useEffect(() => {
+    const image = mapImageRef.current;
+    if (image?.complete && image.naturalWidth && image.naturalHeight) {
+      setImageSize({ width: image.naturalWidth, height: image.naturalHeight });
+    }
   }, [floorMapUrl]);
 
   const bounds = useMemo(
@@ -126,10 +147,45 @@ export default function LibverseFloorMap({
     [imageSize, nodes]
   );
 
+  // Escape, or a press anywhere else on the page, closes the place preview. The
+  // overlay registry's own Escape handler is separate and only runs when a panel
+  // is open. Listening on the document (capture) rather than the viewport means
+  // a press on the topbar or the viewer closes it too.
+  useEffect(() => {
+    if (!previewId) return undefined;
+
+    const handleKey = (event) => {
+      if (event.key === "Escape") setPreviewId(null);
+    };
+
+    const handleDown = (event) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest(".libverse-node-anchor, .libverse-map-place-preview")) {
+        return;
+      }
+      setPreviewId(null);
+    };
+
+    window.addEventListener("keydown", handleKey);
+    document.addEventListener("pointerdown", handleDown, true);
+    return () => {
+      window.removeEventListener("keydown", handleKey);
+      document.removeEventListener("pointerdown", handleDown, true);
+    };
+  }, [previewId]);
+
   const routePoints = routeNodes.map((node) => {
     const p = position(node, bounds);
     return { x: parseFloat(p.left), y: parseFloat(p.top) };
   });
+
+  // P3 place markers: only nodes with a real type carry meaning (a floor is
+  // otherwise 60-130 anonymous "standard" nodes), and kiosk stays clean (MM-0).
+  const placeMarkers = kioskMode
+    ? []
+    : nodes.filter((node) => node.type === "door" || node.type === "stair" || node.type === "pwd");
+
+  const previewNode = placeMarkers.find((node) => node.id === previewId) || null;
 
   // Only the floor the visitor is leaving shows the handoff; once they cross,
   // the remaining route on the new floor draws on its own.
@@ -142,6 +198,73 @@ export default function LibverseFloorMap({
   const routeKey = `${currentFloor}:${routePoints
     .map((point) => `${point.x},${point.y}`)
     .join(";")}`;
+
+  // Vector-effect moves dash units into screen pixels, so the draw distance is
+  // measured off the rendered path instead of normalised with pathLength.
+  const routeRef = useRef(null);
+  const drawnRouteRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const element = routeRef.current;
+    if (!element) return undefined;
+
+    const total = element.getTotalLength();
+    const matrix = element.getScreenCTM();
+    if (!total || !matrix) return undefined;
+
+    let length = 0;
+    let previous = null;
+    for (let step = 0; step <= 96; step += 1) {
+      const point = element.getPointAtLength((total * step) / 96);
+      const screen = new DOMPoint(point.x, point.y).matrixTransform(matrix);
+      if (previous) {
+        length += Math.hypot(screen.x - previous.x, screen.y - previous.y);
+      }
+      previous = screen;
+    }
+    if (!(length > 2)) return undefined;
+
+    // Sampling a curve always undershoots its true length; a dash shorter than
+    // the path leaves an unpainted sliver at the far end. Overshoot slightly -
+    // the start state stays hidden either way.
+    const dashLength = length * 1.04 + 2;
+    element.style.strokeDasharray = `${dashLength}px`;
+
+    // Before the plan image loads the overlay is card-height, not image-height,
+    // so the first measurement is ~28% long and the draw finishes early. Hold
+    // the line hidden until the map art gives the real geometry.
+    if (!imageSize?.width || !imageSize?.height) {
+      element.style.strokeDashoffset = `${dashLength}px`;
+      return undefined;
+    }
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    // The image can arrive after the first measurement; that re-run only needs
+    // to correct the length, not replay the draw on a line already on screen.
+    if (reducedMotion || drawnRouteRef.current === routeKey) {
+      element.style.strokeDashoffset = "0";
+      drawnRouteRef.current = routeKey;
+      return undefined;
+    }
+
+    element.style.strokeDashoffset = `${dashLength}px`;
+    drawnRouteRef.current = routeKey;
+    const draw = element.animate(
+      [
+        { strokeDashoffset: `${dashLength}px` },
+        { strokeDashoffset: "0px" },
+      ],
+      {
+        duration: 1100,
+        easing: "cubic-bezier(0.33, 0, 0.2, 1)",
+        fill: "forwards",
+      }
+    );
+    return () => draw.cancel();
+  }, [routeKey, imageSize]);
 
   const updateZoom = (delta) => {
     setMapTransform((current) =>
@@ -226,7 +349,10 @@ export default function LibverseFloorMap({
   };
 
   return (
-    <div className={fullscreen ? "libverse-map-canvas libverse-map-canvas-fullscreen" : "libverse-map-card"}>
+    <div
+      className={fullscreen ? "libverse-map-canvas libverse-map-canvas-fullscreen" : "libverse-map-card"}
+      style={!fullscreen && imageSize ? { aspectRatio: `${imageSize.width} / ${imageSize.height}` } : undefined}
+    >
       {!fullscreen && (
         <div className="libverse-map-card-header">
           <div className="libverse-map-title">
@@ -242,14 +368,22 @@ export default function LibverseFloorMap({
       <div
         ref={viewportRef}
         className="libverse-map-viewport"
-        onPointerDown={onPointerDown}
+        onPointerDown={(event) => {
+          setPreviewId(null);
+          onPointerDown(event);
+        }}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         onWheel={onWheel}
       >
         <div className="libverse-map-content" style={mapContentStyle}>
+          {/* Keyed by src so a floor change remounts the element and the P6
+              cross-fade replays; without it React reuses the node and the
+              animation never restarts. */}
           <img
+            ref={mapImageRef}
+            key={floorMapUrl}
             src={floorMapUrl}
             alt={`${currentFloorLabel || currentFloor} floor map`}
             draggable={false}
@@ -269,12 +403,49 @@ export default function LibverseFloorMap({
               <svg viewBox="0 0 100 100" preserveAspectRatio="none">
                 <polyline
                   key={routeKey}
-                  pathLength={1}
+                  ref={routeRef}
                   points={routePoints.map((p) => `${p.x},${p.y}`).join(" ")}
                 />
               </svg>
             </div>
           )}
+
+          {placeMarkers.map((node) => (
+            <div
+              key={node.id}
+              className="libverse-node-anchor"
+              style={position(node, bounds)}
+              /* Open only. Closing on mouse-leave or blur made the strip
+                 unreachable: moving toward its button fired the leave first,
+                 and tabbing to the button left the marker's focus. The preview
+                 is dismissed by an outside press, Escape, picking another
+                 place, or the action itself. */
+              onMouseEnter={() => setPreviewId(node.id)}
+              onFocus={() => setPreviewId(node.id)}
+            >
+              <button
+                type="button"
+                className={
+                  node.type === "stair"
+                    ? "libverse-node-marker libverse-node-marker--stair"
+                    : node.type === "pwd"
+                      ? "libverse-node-marker libverse-node-marker--pwd"
+                      : "libverse-node-marker"
+                }
+                aria-label={`${humanNodeName(node)}, ${currentFloorLabel || currentFloor}`}
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={() => setPreviewId((current) => (current === node.id ? null : node.id))}
+              >
+                {node.type === "stair" ? (
+                  <StairsIcon size={11} />
+                ) : node.type === "pwd" ? (
+                  <Accessibility size={11} />
+                ) : (
+                  <DoorOpen size={11} />
+                )}
+              </button>
+            </div>
+          ))}
 
           {currentNode && (
             <div className="libverse-you-are-here" style={position(currentNode, bounds)} title="You are here" />
@@ -290,6 +461,42 @@ export default function LibverseFloorMap({
             </div>
           )}
         </div>
+
+        {/* Panel #5: the preview lives on the map, as a strip inside the card
+            rather than a bubble at the marker. A bubble has to guess how tall
+            the wrapped text is and gets clipped on a 216px phone card; a strip
+            has fixed geometry at every size and never covers the plan. */}
+        {previewNode && (
+          <div
+            className="libverse-map-place-preview"
+            role="status"
+            aria-label={`${humanNodeName(previewNode)} details`}
+          >
+            <div>
+              <strong>{humanNodeName(previewNode)}</strong>
+              <span>
+                {currentFloorLabel || currentFloor}
+                {zoneLabelFor(previewNode.zone) ? ` · ${zoneLabelFor(previewNode.zone)}` : ""}
+              </span>
+            </div>
+            {onSetStart && (
+              <button
+                type="button"
+                className="libverse-node-preview-start"
+                /* The strip passes pointers through, so this is the only part
+                   that receives them; without stopping propagation the viewport
+                   would clear the preview and unmount it before the click. */
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={() => {
+                  onSetStart(previewNode);
+                  setPreviewId(null);
+                }}
+              >
+                Start from here
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="libverse-map-legend">
           <span><MapPin size={9} /> You</span>

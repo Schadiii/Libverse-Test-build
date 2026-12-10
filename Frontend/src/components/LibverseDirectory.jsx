@@ -76,6 +76,8 @@ export default function LibverseDirectory({
       label="Search"
       autoFocus={false}
     >
+      <div className="libverse-sheet-grip" aria-hidden="true" />
+
       <div className="libverse-panel-header">
         <div>
           <h2>Search</h2>
